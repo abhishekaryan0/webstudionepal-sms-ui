@@ -1,14 +1,27 @@
 "use client";
 
 import React, { useState } from "react";
+import { usePathname } from "next/navigation";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { Toaster } from "sonner";
 import { cn } from "@/lib/utils";
 import { Info, CheckCircle2 } from "lucide-react";
 
+const CHROMELESS_ROUTES = ["/login"];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const pathname = usePathname();
+
+  if (CHROMELESS_ROUTES.includes(pathname)) {
+    return (
+      <>
+        {children}
+        <Toaster position="top-right" richColors closeButton />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">

@@ -43,7 +43,7 @@ export default function DlrCallbacksPage() {
                     <span className="text-slate-400">{sessions.length} Binds Bound</span>
                   </div>
                   <p className="text-slate-600">
-                    Real-time binary PDU return directly into customer's bound SMPP receiver/transceiver sessions.
+                    Real-time binary PDU return directly into customer&apos;s bound SMPP receiver/transceiver sessions.
                   </p>
                   <span className="text-emerald-700 font-bold block">Status: Active & Queued</span>
                 </div>
