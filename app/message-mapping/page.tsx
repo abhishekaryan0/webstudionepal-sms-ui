@@ -63,7 +63,7 @@ function MessageMappingContent() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Resolve downstream Client Message IDs (CLI-xxx) &rarr; Sales Boostify Internal ID (SB-xxxx) &rarr; Upstream Nepal Supplier ID (NP-xxxx)
+            Resolve downstream Client Message IDs (CLI-xxx) &rarr; Revox Telecom Internal ID (RT-xxxx) &rarr; Upstream Nepal Supplier ID (NP-xxxx)
           </p>
         </div>
       </div>
@@ -83,8 +83,8 @@ function MessageMappingContent() {
           </div>
 
           <div className="bg-slate-950 p-3 rounded border border-blue-900/60">
-            <span className="text-blue-400 text-[10px] block uppercase font-bold">2. Sales Boostify Internal ID</span>
-            <code className="text-white font-bold block text-sm mt-0.5">SB-100001</code>
+            <span className="text-blue-400 text-[10px] block uppercase font-bold">2. Revox Telecom Internal ID</span>
+            <code className="text-white font-bold block text-sm mt-0.5">RT-100001</code>
             <span className="text-[10px] text-slate-400 mt-0.5 block">Unique 64-bit switching transaction ID</span>
           </div>
 
@@ -102,7 +102,7 @@ function MessageMappingContent() {
           <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
           <Input
             type="text"
-            placeholder="Search either Internal ID (SB-...) or Supplier ID (NP-...)..."
+            placeholder="Search either Internal ID (RT-...) or Supplier ID (NP-...)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-3 font-mono"
@@ -119,7 +119,7 @@ function MessageMappingContent() {
           <Table className="w-full text-xs text-left font-mono text-[11px]">
             <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
               <TableRow>
-                <TableHead className="py-2.5 px-3">Internal Message ID (SB)</TableHead>
+                <TableHead className="py-2.5 px-3">Internal Message ID (RT)</TableHead>
                 <TableHead className="py-2.5 px-3">Customer Client</TableHead>
                 <TableHead className="py-2.5 px-3">Customer Message Ref</TableHead>
                 <TableHead className="py-2.5 px-3">Upstream Supplier</TableHead>

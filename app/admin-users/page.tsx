@@ -23,7 +23,7 @@ const INITIAL_ADMINS: AdminUser[] = [
   {
     id: "USR-01",
     name: "Samir Chaudhary",
-    email: "admin@salesboostify.com",
+    email: "admin@revoxtelecom.com",
     role: "Super Administrator",
     status: "Active",
     lastLogin: "2024-11-12T07:40:00Z",
@@ -31,7 +31,7 @@ const INITIAL_ADMINS: AdminUser[] = [
   {
     id: "USR-02",
     name: "Sunil Shrestha",
-    email: "noc.lead@salesboostify.com",
+    email: "noc.lead@revoxtelecom.com",
     role: "NOC Operations Lead",
     status: "Active",
     lastLogin: "2024-11-12T06:15:00Z",
@@ -39,7 +39,7 @@ const INITIAL_ADMINS: AdminUser[] = [
   {
     id: "USR-03",
     name: "Pooja Karki",
-    email: "billing@salesboostify.com",
+    email: "billing@revoxtelecom.com",
     role: "Carrier Billing Specialist",
     status: "Active",
     lastLogin: "2024-11-11T18:00:00Z",

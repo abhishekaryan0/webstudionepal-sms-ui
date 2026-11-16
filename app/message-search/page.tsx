@@ -51,7 +51,7 @@ export default function MessageSearchPage() {
             <label className="block text-slate-500 text-[11px] mb-1">Message Content / MsgID</label>
             <Input
               type="text"
-              placeholder="e.g. OTP, verification code, SB-100001..."
+              placeholder="e.g. OTP, verification code, RT-100001..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full"
@@ -71,7 +71,7 @@ export default function MessageSearchPage() {
             <label className="block text-slate-500 text-[11px] mb-1">Sender ID / Mask</label>
             <Input
               type="text"
-              placeholder="e.g. NTC_OTP, BOOSTIFY"
+              placeholder="e.g. NTC_OTP, REVOX"
               value={senderIdTerm}
               onChange={(e) => setSenderIdTerm(e.target.value)}
               className="w-full"

@@ -70,7 +70,7 @@ export default function HttpAccountsPage() {
       customerName: customer?.name || "Wholesale Gateway",
       username: formData.username.toLowerCase(),
       apiKey: newApiKey,
-      endpoint: "https://api.salesboostify.com/v1/sms/send",
+      endpoint: "https://api.revoxtelecom.com/v1/sms/send",
       tpsLimit: Number(formData.tpsLimit) || 100,
       ipWhitelist: formData.ipWhitelist.split(",").map((s) => s.trim()),
       callbackUrl: formData.callbackUrl,
@@ -138,9 +138,9 @@ export default function HttpAccountsPage() {
           <span className="text-blue-400 font-bold">HTTPS POST &bull; 443</span>
         </div>
         <div className="p-2.5 bg-slate-950 rounded border border-slate-800 flex items-center justify-between">
-          <code className="text-emerald-400">POST https://api.salesboostify.com/v1/sms/send</code>
+          <code className="text-emerald-400">POST https://api.revoxtelecom.com/v1/sms/send</code>
           <Button
-            onClick={() => handleCopy("https://api.salesboostify.com/v1/sms/send", "API Endpoint")}
+            onClick={() => handleCopy("https://api.revoxtelecom.com/v1/sms/send", "API Endpoint")}
             variant="ghost"
             size="icon-xs"
             className="text-slate-400 hover:bg-slate-800 hover:text-white"

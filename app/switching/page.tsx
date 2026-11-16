@@ -88,7 +88,7 @@ export default function SwitchingPage() {
     {
       id: "id-gen",
       title: "4. Message ID Gen",
-      protocol: "SB-xxxx Generation",
+      protocol: "RT-xxxx Generation",
       desc: "Assign internal UUID & index customer message reference",
       volume: "Indexed",
       metric: "100% Unique",

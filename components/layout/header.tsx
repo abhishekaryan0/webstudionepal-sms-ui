@@ -98,7 +98,7 @@ export function Header({ collapsed }: { collapsed: boolean }) {
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <Input
             type="text"
-            placeholder="Search Msg ID (SB-xxx / NP-xxx)..."
+            placeholder="Search Msg ID (RT-xxx / NP-xxx)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-8 pl-8 w-56 lg:w-64 font-mono"

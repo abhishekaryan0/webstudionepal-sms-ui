@@ -140,7 +140,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       {
         id: `AUD-${Date.now()}`,
         timestamp: new Date().toISOString(),
-        adminUser: "superadmin@salesboostify.com",
+        adminUser: "superadmin@revoxtelecom.com",
         action: "CREATE_CUSTOMER",
         resourceType: "Customer",
         resourceId: newId,
@@ -201,7 +201,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       {
         id: `AUD-${Date.now()}`,
         timestamp: new Date().toISOString(),
-        adminUser: "superadmin@salesboostify.com",
+        adminUser: "superadmin@revoxtelecom.com",
         action: "DISCONNECT_SMPP_SESSION",
         resourceType: "SmppSession",
         resourceId: sessionId,
@@ -226,7 +226,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       {
         id: `AUD-${Date.now()}`,
         timestamp: new Date().toISOString(),
-        adminUser: "superadmin@salesboostify.com",
+        adminUser: "superadmin@revoxtelecom.com",
         action: "CREATE_SMPP_ACCOUNT",
         resourceType: "SmppAccount",
         resourceId: newId,
@@ -253,7 +253,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       {
         id: `AUD-${Date.now()}`,
         timestamp: new Date().toISOString(),
-        adminUser: "superadmin@salesboostify.com",
+        adminUser: "superadmin@revoxtelecom.com",
         action: "CREATE_HTTP_ACCOUNT",
         resourceType: "HttpAccount",
         resourceId: newId,
@@ -275,7 +275,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       {
         id: `AUD-${Date.now()}`,
         timestamp: new Date().toISOString(),
-        adminUser: "superadmin@salesboostify.com",
+        adminUser: "superadmin@revoxtelecom.com",
         action: "REGENERATE_API_KEY",
         resourceType: "HttpAccount",
         resourceId: id,
@@ -317,7 +317,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       {
         id: `AUD-${Date.now()}`,
         timestamp: new Date().toISOString(),
-        adminUser: "superadmin@salesboostify.com",
+        adminUser: "superadmin@revoxtelecom.com",
         action: "CREATE_SUPPLIER",
         resourceType: "Supplier",
         resourceId: newId,
@@ -413,7 +413,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         reference: `MANUAL-ADJ-${Date.now().toString().slice(-6)}`,
         description,
         timestamp: new Date().toISOString(),
-        performedBy: "Super Admin (admin@salesboostify.com)",
+        performedBy: "Super Admin (admin@revoxtelecom.com)",
       },
       ...prev,
     ]);
@@ -422,7 +422,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       {
         id: `AUD-${Date.now()}`,
         timestamp: new Date().toISOString(),
-        adminUser: "superadmin@salesboostify.com",
+        adminUser: "superadmin@revoxtelecom.com",
         action: "WALLET_BALANCE_ADJUSTMENT",
         resourceType: "CustomerWallet",
         resourceId: customerId,
@@ -477,7 +477,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       {
         id: `AUD-${Date.now()}`,
         timestamp: new Date().toISOString(),
-        adminUser: "superadmin@salesboostify.com",
+        adminUser: "superadmin@revoxtelecom.com",
         action: "CREATE_ROUTING_RULE",
         resourceType: "RoutingRule",
         resourceId: newId,
@@ -491,7 +491,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   // Mock traffic simulator: adds a new live message to the stream
   const simulateIncomingTraffic = () => {
     const newMsgNum = 100000 + messages.length + 1;
-    const internalId = `SB-${newMsgNum}`;
+    const internalId = `RT-${newMsgNum}`;
     const supplierMsgId = `NP-${987654 + messages.length + 1}`;
     const sampleCustomer = customers[Math.floor(Math.random() * customers.length)];
     const sampleSupplier = suppliers[0]; // Nepal SMS Provider
@@ -503,7 +503,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       customerName: sampleCustomer.name,
       sourceIp: "103.45.67.89",
       connectionType: sampleCustomer.connectionType === "HTTP" ? "HTTP" : "SMPP",
-      senderId: "BOOSTIFY",
+      senderId: "REVOX",
       destinationNumber: `+977984${Math.floor(1000000 + Math.random() * 8999999)}`,
       country: "Nepal",
       operator: "NTC Nepal Telecom",

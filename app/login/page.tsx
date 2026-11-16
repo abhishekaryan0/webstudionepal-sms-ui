@@ -386,7 +386,7 @@ export default function LoginPage() {
           </Card>
 
           <p className="mt-4 text-center font-mono text-[11px] text-slate-500">
-            &copy; {new Date().getFullYear()} Sales Boostify · Protected by IP whitelisting &amp; audit logging
+            &copy; {new Date().getFullYear()} Revox Telecom · Protected by IP whitelisting &amp; audit logging
           </p>
         </div>
       </section>
@@ -398,11 +398,11 @@ function Brand() {
   return (
     <div className="flex items-center gap-2.5">
       <div className="flex h-10 w-10 items-center justify-center rounded-md bg-gradient-to-br from-blue-500 to-indigo-600 text-base font-black tracking-wider text-white shadow-md shadow-blue-500/30">
-        SB
+        RT
       </div>
       <div className="flex flex-col">
         <span className="flex items-center gap-1.5 font-sans text-base font-bold tracking-tight text-white">
-          SALES BOOSTIFY
+          REVOX TELECOM
           <span className="rounded bg-blue-500/20 px-1 font-mono text-[9px] font-medium text-blue-300">
             NOC
           </span>
