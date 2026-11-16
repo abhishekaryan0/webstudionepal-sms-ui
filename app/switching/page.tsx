@@ -26,6 +26,9 @@ import { MessageDetailDrawer } from "@/components/switching/message-detail-drawe
 import { formatNumber } from "@/lib/utils";
 import { toast } from "sonner";
 import { SmsMessage } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function SwitchingPage() {
   const { messages, suppliers, smppSessions, simulateIncomingTraffic } = useAppData();
@@ -142,14 +145,14 @@ export default function SwitchingPage() {
           </p>
         </div>
 
-        <button
+        <Button
           onClick={handleSimulate}
           disabled={isSimulating}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-900 text-white rounded-md hover:bg-slate-800 transition shadow-sm self-start sm:self-auto disabled:opacity-50"
+          variant="dark" size="sm" className="self-start sm:self-auto"
         >
           <RotateCw className={`w-3.5 h-3.5 text-blue-400 ${isSimulating ? "animate-spin" : ""}`} />
           <span>Simulate Message Lifecycle</span>
-        </button>
+        </Button>
       </div>
 
       {/* Stage Statistics Matrix */}
@@ -239,7 +242,7 @@ export default function SwitchingPage() {
       </div>
 
       {/* Live Switching Messages Table */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-blue-600" />
@@ -253,55 +256,55 @@ export default function SwitchingPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3">Internal Message ID</th>
-                <th className="py-2.5 px-3 font-sans">Downstream Client</th>
-                <th className="py-2.5 px-3">Client Reference</th>
-                <th className="py-2.5 px-3">Destination</th>
-                <th className="py-2.5 px-3">Selected Route</th>
-                <th className="py-2.5 px-3">Upstream Provider</th>
-                <th className="py-2.5 px-3">Supplier MsgID</th>
-                <th className="py-2.5 px-3">Ack Latency</th>
-                <th className="py-2.5 px-3">DLR State</th>
-                <th className="py-2.5 px-3 text-right font-sans">Inspect</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3">Internal Message ID</TableHead>
+                <TableHead className="py-2.5 px-3 font-sans">Downstream Client</TableHead>
+                <TableHead className="py-2.5 px-3">Client Reference</TableHead>
+                <TableHead className="py-2.5 px-3">Destination</TableHead>
+                <TableHead className="py-2.5 px-3">Selected Route</TableHead>
+                <TableHead className="py-2.5 px-3">Upstream Provider</TableHead>
+                <TableHead className="py-2.5 px-3">Supplier MsgID</TableHead>
+                <TableHead className="py-2.5 px-3">Ack Latency</TableHead>
+                <TableHead className="py-2.5 px-3">DLR State</TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-sans">Inspect</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {messages.map((m) => (
-                <tr key={m.internalMessageId} className="hover:bg-slate-50/80 transition">
-                  <td className="py-2.5 px-3">
+                <TableRow key={m.internalMessageId} className="hover:bg-slate-50/80 transition">
+                  <TableCell className="py-2.5 px-3">
                     <span className="font-bold text-blue-600">{m.internalMessageId}</span>
                     <span className="block text-[10px] text-slate-400">{m.submissionTime.slice(11, 19)}</span>
-                  </td>
-                  <td className="py-2.5 px-3 font-sans">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 font-sans">
                     <span className="font-semibold text-slate-800 block">{m.customerName}</span>
                     <span className="text-[10px] text-slate-400 font-mono">{m.connectionType}</span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-600">{m.customerMessageRef}</td>
-                  <td className="py-2.5 px-3 font-bold text-slate-800">{m.destinationNumber}</td>
-                  <td className="py-2.5 px-3 text-slate-700">{m.routeName}</td>
-                  <td className="py-2.5 px-3 font-medium text-slate-900">{m.supplierName}</td>
-                  <td className="py-2.5 px-3 text-blue-700 font-bold">{m.supplierMessageId}</td>
-                  <td className="py-2.5 px-3 text-slate-700">{m.supplierResponseLatencyMs} ms</td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-600">{m.customerMessageRef}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-800">{m.destinationNumber}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">{m.routeName}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-medium text-slate-900">{m.supplierName}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-blue-700 font-bold">{m.supplierMessageId}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">{m.supplierResponseLatencyMs} ms</TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <StatusBadge status={m.deliveryStatus} />
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-sans">
-                    <button
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right font-sans">
+                    <Button
                       onClick={() => setSelectedMessage(m)}
-                      className="px-2 py-1 text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
+                      variant="ghost-primary" size="xs"
                     >
                       Detail
-                    </button>
-                  </td>
-                </tr>
+                    </Button>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* Message Inspection Drawer */}
       <MessageDetailDrawer

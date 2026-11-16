@@ -31,6 +31,8 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 const INITIAL_TICKS = [
   { second: "00", incoming: 480, outgoing: 478, delivered: 472, failed: 6 },
@@ -90,13 +92,13 @@ export default function TrafficMonitorPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             onClick={handleManualTick}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-900 text-white rounded-md hover:bg-slate-800 transition shadow-sm font-mono"
+            variant="dark" size="sm" className="font-mono"
           >
             <RefreshCw className="w-3.5 h-3.5 text-blue-400" />
             <span>Generate Ingress Tick</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -133,7 +135,7 @@ export default function TrafficMonitorPage() {
       </div>
 
       {/* Live Chart */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-xs space-y-3">
+      <Card className="p-5 space-y-3">
         <div className="flex items-center justify-between border-b border-slate-100 pb-2">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 status-pulse-green"></span>
@@ -169,7 +171,7 @@ export default function TrafficMonitorPage() {
             </LineChart>
           </ResponsiveContainer>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

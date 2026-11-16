@@ -5,6 +5,9 @@ import Link from "next/link";
 import { Bell, AlertTriangle, Info, CheckCircle2, Search, Filter } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
 import { formatDateTime } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function SystemEventsPage() {
   const { systemEvents } = useAppData();
@@ -38,32 +41,33 @@ export default function SystemEventsPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-xs flex items-center justify-between font-mono text-xs">
+      <Card className="p-3 flex items-center justify-between font-mono text-xs">
         <div className="relative w-72">
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-          <input
+          <Input
             type="text"
             placeholder="Search events..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-md text-xs"
+            className="w-full pl-8 pr-3"
           />
         </div>
 
         <div className="flex items-center gap-2">
           <span className="text-slate-500 text-[11px]">Severity:</span>
-          <select
-            value={severityFilter}
-            onChange={(e) => setSeverityFilter(e.target.value)}
-            className="py-1 px-2 border border-slate-200 rounded-md text-xs"
-          >
-            <option value="ALL">All Severities</option>
-            <option value="Info">Info</option>
-            <option value="Warning">Warning</option>
-            <option value="Error">Error</option>
-          </select>
+          <Select value={severityFilter} onValueChange={(v) => setSeverityFilter(v)}>
+            <SelectTrigger className="h-7 w-auto min-w-[130px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Severities</SelectItem>
+              <SelectItem value="Info">Info</SelectItem>
+              <SelectItem value="Warning">Warning</SelectItem>
+              <SelectItem value="Error">Error</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </div>
+      </Card>
 
       <div className="space-y-3 font-mono text-xs">
         {filtered.map((evt) => (

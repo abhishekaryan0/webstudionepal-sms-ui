@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Terminal, Search } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
 import { formatDateTime } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function SmppLogsPage() {
   const { smppLogs } = useAppData();
@@ -28,40 +30,40 @@ export default function SmppLogsPage() {
         </p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3">Timestamp</th>
-                <th className="py-2.5 px-3">System ID</th>
-                <th className="py-2.5 px-3">Command PDU</th>
-                <th className="py-2.5 px-3">Sequence #</th>
-                <th className="py-2.5 px-3">Command Status</th>
-                <th className="py-2.5 px-3">Client IP</th>
-                <th className="py-2.5 px-3">PDU Payload Details</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3">Timestamp</TableHead>
+                <TableHead className="py-2.5 px-3">System ID</TableHead>
+                <TableHead className="py-2.5 px-3">Command PDU</TableHead>
+                <TableHead className="py-2.5 px-3">Sequence #</TableHead>
+                <TableHead className="py-2.5 px-3">Command Status</TableHead>
+                <TableHead className="py-2.5 px-3">Client IP</TableHead>
+                <TableHead className="py-2.5 px-3">PDU Payload Details</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {filtered.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50">
-                  <td className="py-2.5 px-3 text-slate-500">{formatDateTime(log.timestamp)}</td>
-                  <td className="py-2.5 px-3 font-bold text-blue-600">{log.systemId}</td>
-                  <td className="py-2.5 px-3 font-bold text-slate-800">
+                <TableRow key={log.id} className="hover:bg-slate-50">
+                  <TableCell className="py-2.5 px-3 text-slate-500">{formatDateTime(log.timestamp)}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-blue-600">{log.systemId}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-800">
                     <span className="px-1.5 py-0.5 bg-slate-100 rounded border border-slate-200">
                       {log.command}
                     </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-600">{log.sequenceNumber}</td>
-                  <td className="py-2.5 px-3 font-bold text-emerald-700">{log.commandStatus}</td>
-                  <td className="py-2.5 px-3 text-slate-600">{log.remoteIp}</td>
-                  <td className="py-2.5 px-3 text-slate-700">{log.details}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-600">{log.sequenceNumber}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-emerald-700">{log.commandStatus}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-600">{log.remoteIp}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">{log.details}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

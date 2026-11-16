@@ -15,17 +15,35 @@ import {
   AlertTriangle,
   Info,
   CheckCircle2,
+  LogOut,
+  User,
 } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { clearSession } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function Header({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
   const { messages, smppSessions, systemEvents, simulateIncomingTraffic } = useAppData();
   const [searchQuery, setSearchQuery] = useState("");
-  const [showNotifications, setShowNotifications] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const handleSignOut = () => {
+    clearSession();
+    toast.success("Signed out");
+    router.replace("/login");
+    router.refresh();
+  };
 
   // Calculate live TPS across sessions & HTTP
   const activeSessionsTps = smppSessions.reduce((acc, s) => acc + (s.status === "Bound" ? s.currentTps : 0), 0);
@@ -77,93 +95,103 @@ export function Header({ collapsed }: { collapsed: boolean }) {
       <div className="flex items-center gap-3">
         {/* Quick Message Search */}
         <form onSubmit={handleSearch} className="relative hidden md:block">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-          <input
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Input
             type="text"
             placeholder="Search Msg ID (SB-xxx / NP-xxx)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 pr-3 py-1 text-xs border border-slate-200 rounded-md w-56 lg:w-64 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+            className="h-8 pl-8 w-56 lg:w-64 font-mono"
           />
         </form>
 
         {/* Simulate Live Traffic Button */}
-        <button
+        <Button
           onClick={handleSimulateTraffic}
           disabled={isRefreshing}
-          className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white rounded-md hover:bg-slate-800 transition shadow-sm active:scale-95 disabled:opacity-50"
+          variant="dark"
+          size="sm"
           title="Simulate wholesale SMS packet ingress through the switching pipeline"
         >
           <RefreshCw className={cn("w-3.5 h-3.5 text-blue-400", isRefreshing && "animate-spin")} />
           <span className="hidden sm:inline">Simulate Ingress</span>
-        </button>
+        </Button>
 
         {/* Notifications Popover */}
-        <div className="relative">
-          <button
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition"
-            title="System Events & NOC Alerts"
-          >
-            <Bell className="w-4 h-4" />
-            {systemEvents.length > 0 && (
-              <span className="absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full"></span>
-            )}
-          </button>
-
-          {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 md:w-96 bg-white border border-slate-200 rounded-lg shadow-xl py-2 z-50">
-              <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-100">
-                <span className="font-semibold text-xs text-slate-900">Recent NOC System Events</span>
-                <span className="text-[10px] text-blue-600 font-mono font-medium">Real-time Stream</span>
-              </div>
-              <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs">
-                {systemEvents.slice(0, 5).map((evt) => (
-                  <div key={evt.id} className="p-3 hover:bg-slate-50 transition">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-medium text-slate-800 text-[11px] flex items-center gap-1.5">
-                        {evt.severity === "Warning" ? (
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        ) : evt.severity === "Error" ? (
-                          <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-                        ) : (
-                          <Info className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                        )}
-                        {evt.title}
-                      </span>
-                      <span className="text-[10px] font-mono text-slate-400">
-                        {evt.timestamp.slice(11, 19)}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 leading-tight">{evt.description}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="border-t border-slate-100 px-3 py-1.5 bg-slate-50 text-center">
-                <button
-                  onClick={() => {
-                    setShowNotifications(false);
-                    router.push("/system-events");
-                  }}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium"
-                >
-                  View All System Events &rarr;
-                </button>
-              </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="relative"
+              title="System Events & NOC Alerts"
+            >
+              <Bell className="w-4 h-4" />
+              {systemEvents.length > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white"></span>
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-80 md:w-96 p-0">
+            <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
+              <span className="font-semibold text-xs text-slate-900">Recent NOC System Events</span>
+              <span className="text-[10px] text-blue-600 font-mono font-medium">Real-time Stream</span>
             </div>
-          )}
-        </div>
+            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs">
+              {systemEvents.slice(0, 5).map((evt) => (
+                <div key={evt.id} className="p-3 hover:bg-slate-50 transition">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-medium text-slate-800 text-[11px] flex items-center gap-1.5">
+                      {evt.severity === "Warning" ? (
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      ) : evt.severity === "Error" ? (
+                        <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                      ) : (
+                        <Info className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                      )}
+                      {evt.title}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-400">
+                      {evt.timestamp.slice(11, 19)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 leading-tight">{evt.description}</p>
+                </div>
+              ))}
+            </div>
+            <DropdownMenuItem
+              onSelect={() => router.push("/system-events")}
+              className="justify-center rounded-none border-t border-slate-100 bg-slate-50 py-2 text-xs font-medium text-blue-600 focus:text-blue-700"
+            >
+              View All System Events &rarr;
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* Super Admin User Indicator */}
-        <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-          <div className="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs font-mono">
-            SA
-          </div>
-          <div className="hidden sm:flex flex-col text-left">
-            <span className="text-xs font-semibold text-slate-800 leading-tight">Super Administrator</span>
-            <span className="text-[10px] text-slate-500 font-mono">NOC Root Access</span>
-          </div>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex items-center gap-2 pl-3 border-l border-slate-200 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+            <div className="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs font-mono">
+              SA
+            </div>
+            <div className="hidden sm:flex flex-col text-left">
+              <span className="text-xs font-semibold text-slate-800 leading-tight">Super Administrator</span>
+              <span className="text-[10px] text-slate-500 font-mono">NOC Root Access</span>
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuLabel className="font-mono text-[11px] text-slate-500">
+              Signed in as root@noc
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => router.push("/admin-users")}>
+              <User /> Admin Users
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={handleSignOut} className="text-rose-600 focus:text-rose-700">
+              <LogOut /> Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

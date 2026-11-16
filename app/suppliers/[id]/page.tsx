@@ -26,6 +26,11 @@ import { MessageDetailDrawer } from "@/components/switching/message-detail-drawe
 import { formatCurrency, formatNumber, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
 import { SmsMessage } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function SupplierDetailPage() {
   const params = useParams();
@@ -81,7 +86,7 @@ export default function SupplierDetailPage() {
           Back to Upstream Suppliers
         </Link>
 
-        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <Card className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-lg font-mono">
               {supplier.country.slice(0, 2).toUpperCase()}
@@ -101,37 +106,28 @@ export default function SupplierDetailPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <Button
               onClick={handlePing}
               disabled={isPinging}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-900 text-white rounded-md hover:bg-slate-800 transition shadow-sm disabled:opacity-50"
+              variant="dark" size="sm"
             >
               <RotateCw className={`w-3.5 h-3.5 text-emerald-400 ${isPinging ? "animate-spin" : ""}`} />
               <span>Test Connection Ping</span>
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-slate-200 bg-white rounded-t-lg px-2 flex overflow-x-auto navy-scroll gap-1 text-xs font-mono">
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`py-3 px-3.5 border-b-2 font-medium whitespace-nowrap transition ${
-                isActive
-                  ? "border-blue-600 text-blue-600 font-bold bg-blue-50/40"
-                  : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-              }`}
-            >
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList variant="line" className="bg-white rounded-t-lg px-2 overflow-x-auto navy-scroll font-mono">
+          {tabs.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id}>
               {tab.label}
-            </button>
-          );
-        })}
-      </div>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {/* Content */}
       <div className="bg-white border border-slate-200 border-t-0 rounded-b-lg p-5 shadow-xs min-h-[420px]">
@@ -241,12 +237,12 @@ export default function SupplierDetailPage() {
               </code>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
+            <Card className="p-4 space-y-2">
               <span className="text-slate-600 font-semibold block">DLR Callback Ingress Webhook:</span>
               <code className="bg-slate-100 p-2 rounded block text-slate-800">
                 {supplier.dlrCallbackUrl}
               </code>
-            </div>
+            </Card>
           </div>
         )}
 
@@ -260,20 +256,20 @@ export default function SupplierDetailPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <span className="text-slate-400 block mb-0.5">API Username / Account:</span>
-                  <input
+                  <Input
                     type="text"
                     readOnly
                     value={supplier.username}
-                    className="w-full bg-white p-2 border border-slate-200 rounded"
+                    className="w-full"
                   />
                 </div>
                 <div>
                   <span className="text-slate-400 block mb-0.5">API Secret Key (Masked):</span>
-                  <input
+                  <Input
                     type="password"
                     readOnly
                     value="••••••••••••••••••••••••"
-                    className="w-full bg-white p-2 border border-slate-200 rounded"
+                    className="w-full"
                   />
                 </div>
               </div>
@@ -288,39 +284,39 @@ export default function SupplierDetailPage() {
               Recent Dispatched SMS Traffic to {supplier.name}
             </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left text-[11px]">
-                <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-3">Internal ID</th>
-                    <th className="py-2 px-3">Supplier MsgID</th>
-                    <th className="py-2 px-3">Customer</th>
-                    <th className="py-2 px-3">Destination</th>
-                    <th className="py-2 px-3">Latency</th>
-                    <th className="py-2 px-3">Status</th>
-                    <th className="py-2 px-3 text-right">Inspect</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <Table className="w-full text-xs text-left text-[11px]">
+                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2 px-3">Internal ID</TableHead>
+                    <TableHead className="py-2 px-3">Supplier MsgID</TableHead>
+                    <TableHead className="py-2 px-3">Customer</TableHead>
+                    <TableHead className="py-2 px-3">Destination</TableHead>
+                    <TableHead className="py-2 px-3">Latency</TableHead>
+                    <TableHead className="py-2 px-3">Status</TableHead>
+                    <TableHead className="py-2 px-3 text-right">Inspect</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100">
                   {supMessages.map((m) => (
-                    <tr key={m.internalMessageId} className="hover:bg-slate-50">
-                      <td className="py-2 px-3 font-bold text-blue-600">{m.internalMessageId}</td>
-                      <td className="py-2 px-3 text-emerald-700 font-bold">{m.supplierMessageId}</td>
-                      <td className="py-2 px-3 font-sans font-semibold text-slate-800">{m.customerName}</td>
-                      <td className="py-2 px-3">{m.destinationNumber}</td>
-                      <td className="py-2 px-3">{m.supplierResponseLatencyMs} ms</td>
-                      <td className="py-2 px-3"><StatusBadge status={m.deliveryStatus} /></td>
-                      <td className="py-2 px-3 text-right font-sans">
-                        <button
+                    <TableRow key={m.internalMessageId} className="hover:bg-slate-50">
+                      <TableCell className="py-2 px-3 font-bold text-blue-600">{m.internalMessageId}</TableCell>
+                      <TableCell className="py-2 px-3 text-emerald-700 font-bold">{m.supplierMessageId}</TableCell>
+                      <TableCell className="py-2 px-3 font-sans font-semibold text-slate-800">{m.customerName}</TableCell>
+                      <TableCell className="py-2 px-3">{m.destinationNumber}</TableCell>
+                      <TableCell className="py-2 px-3">{m.supplierResponseLatencyMs} ms</TableCell>
+                      <TableCell className="py-2 px-3"><StatusBadge status={m.deliveryStatus} /></TableCell>
+                      <TableCell className="py-2 px-3 text-right font-sans">
+                        <Button
                           onClick={() => setSelectedMessage(m)}
-                          className="text-blue-600 hover:underline font-semibold"
+                          variant="link" className="h-auto p-0"
                         >
                           Inspect
-                        </button>
-                      </td>
-                    </tr>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
@@ -332,28 +328,28 @@ export default function SupplierDetailPage() {
               Outbound Dispatch Logs
             </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left text-[11px]">
-                <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-3">Timestamp</th>
-                    <th className="py-2 px-3">Method & Endpoint</th>
-                    <th className="py-2 px-3">Status Code</th>
-                    <th className="py-2 px-3">Latency</th>
-                    <th className="py-2 px-3">Result</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <Table className="w-full text-xs text-left text-[11px]">
+                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2 px-3">Timestamp</TableHead>
+                    <TableHead className="py-2 px-3">Method & Endpoint</TableHead>
+                    <TableHead className="py-2 px-3">Status Code</TableHead>
+                    <TableHead className="py-2 px-3">Latency</TableHead>
+                    <TableHead className="py-2 px-3">Result</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100">
                   {supLogs.map((l) => (
-                    <tr key={l.id} className="hover:bg-slate-50">
-                      <td className="py-2 px-3 text-slate-500">{l.timestamp.slice(11, 19)}</td>
-                      <td className="py-2 px-3 text-slate-800 font-bold">{l.method} {l.endpoint}</td>
-                      <td className="py-2 px-3 font-bold text-emerald-700">{l.statusCode}</td>
-                      <td className="py-2 px-3">{l.latencyMs} ms</td>
-                      <td className="py-2 px-3"><StatusBadge status={l.status} /></td>
-                    </tr>
+                    <TableRow key={l.id} className="hover:bg-slate-50">
+                      <TableCell className="py-2 px-3 text-slate-500">{l.timestamp.slice(11, 19)}</TableCell>
+                      <TableCell className="py-2 px-3 text-slate-800 font-bold">{l.method} {l.endpoint}</TableCell>
+                      <TableCell className="py-2 px-3 font-bold text-emerald-700">{l.statusCode}</TableCell>
+                      <TableCell className="py-2 px-3">{l.latencyMs} ms</TableCell>
+                      <TableCell className="py-2 px-3"><StatusBadge status={l.status} /></TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
@@ -365,28 +361,28 @@ export default function SupplierDetailPage() {
               DLR Callbacks Received from {supplier.name}
             </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left text-[11px]">
-                <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-3">Internal ID</th>
-                    <th className="py-2 px-3">Supplier MsgID</th>
-                    <th className="py-2 px-3">Destination</th>
-                    <th className="py-2 px-3">Raw Status</th>
-                    <th className="py-2 px-3">Normalized DLR</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <Table className="w-full text-xs text-left text-[11px]">
+                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2 px-3">Internal ID</TableHead>
+                    <TableHead className="py-2 px-3">Supplier MsgID</TableHead>
+                    <TableHead className="py-2 px-3">Destination</TableHead>
+                    <TableHead className="py-2 px-3">Raw Status</TableHead>
+                    <TableHead className="py-2 px-3">Normalized DLR</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100">
                   {supDlr.map((d) => (
-                    <tr key={d.id} className="hover:bg-slate-50">
-                      <td className="py-2 px-3 font-bold text-blue-600">{d.internalMessageId}</td>
-                      <td className="py-2 px-3 text-slate-700">{d.supplierMessageId}</td>
-                      <td className="py-2 px-3">{d.destination}</td>
-                      <td className="py-2 px-3 text-slate-700">{d.supplierStatus}</td>
-                      <td className="py-2 px-3"><StatusBadge status={d.normalizedStatus} /></td>
-                    </tr>
+                    <TableRow key={d.id} className="hover:bg-slate-50">
+                      <TableCell className="py-2 px-3 font-bold text-blue-600">{d.internalMessageId}</TableCell>
+                      <TableCell className="py-2 px-3 text-slate-700">{d.supplierMessageId}</TableCell>
+                      <TableCell className="py-2 px-3">{d.destination}</TableCell>
+                      <TableCell className="py-2 px-3 text-slate-700">{d.supplierStatus}</TableCell>
+                      <TableCell className="py-2 px-3"><StatusBadge status={d.normalizedStatus} /></TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
@@ -398,26 +394,26 @@ export default function SupplierDetailPage() {
               Supplier Purchase Cost Deck
             </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left text-[11px]">
-                <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-3">Country</th>
-                    <th className="py-2 px-3">Operator</th>
-                    <th className="py-2 px-3">Traffic Category</th>
-                    <th className="py-2 px-3">Purchase Cost</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <Table className="w-full text-xs text-left text-[11px]">
+                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2 px-3">Country</TableHead>
+                    <TableHead className="py-2 px-3">Operator</TableHead>
+                    <TableHead className="py-2 px-3">Traffic Category</TableHead>
+                    <TableHead className="py-2 px-3">Purchase Cost</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100">
                   {supPricing.map((p) => (
-                    <tr key={p.id} className="hover:bg-slate-50">
-                      <td className="py-2 px-3 font-bold text-slate-800">{p.country}</td>
-                      <td className="py-2 px-3">{p.operator}</td>
-                      <td className="py-2 px-3">{p.trafficType}</td>
-                      <td className="py-2 px-3 font-bold text-emerald-700">${p.costPerSms.toFixed(4)}</td>
-                    </tr>
+                    <TableRow key={p.id} className="hover:bg-slate-50">
+                      <TableCell className="py-2 px-3 font-bold text-slate-800">{p.country}</TableCell>
+                      <TableCell className="py-2 px-3">{p.operator}</TableCell>
+                      <TableCell className="py-2 px-3">{p.trafficType}</TableCell>
+                      <TableCell className="py-2 px-3 font-bold text-emerald-700">${p.costPerSms.toFixed(4)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}

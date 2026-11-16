@@ -33,6 +33,11 @@ import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatNumber, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
 import { SmsMessage } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function CustomerDetailPage() {
   const params = useParams();
@@ -119,7 +124,7 @@ export default function CustomerDetailPage() {
           Back to All Customers
         </Link>
 
-        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <Card className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-lg font-mono">
               {customer.code.slice(0, 2)}
@@ -143,43 +148,36 @@ export default function CustomerDetailPage() {
           </div>
 
           <div className="flex items-center gap-2 self-start md:self-auto">
-            <button
+            <Button
               onClick={() => setIsWalletModalOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-600 text-white rounded-md hover:bg-emerald-700 transition shadow-sm"
+              variant="success" size="sm"
             >
               <Wallet className="w-3.5 h-3.5" />
               <span>Add Wallet Credit</span>
-            </button>
+            </Button>
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* 11 Tabs Navigation */}
-      <div className="border-b border-slate-200 bg-white rounded-t-lg px-2 flex overflow-x-auto navy-scroll gap-1 text-xs font-mono">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 py-3 px-3.5 border-b-2 font-medium whitespace-nowrap transition ${
-                isActive
-                  ? "border-blue-600 text-blue-600 font-bold bg-blue-50/40"
-                  : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-              {tab.count !== undefined && (
-                <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${isActive ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600"}`}>
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList variant="line" className="bg-white rounded-t-lg px-2 overflow-x-auto navy-scroll font-mono">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <TabsTrigger key={tab.id} value={tab.id}>
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span className="text-[10px] px-1.5 rounded font-mono bg-slate-100 text-slate-600 group-data-[state=active]:bg-blue-600 group-data-[state=active]:text-white">
+                    {tab.count}
+                  </span>
+                )}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </Tabs>
 
       {/* Tab Contents */}
       <div className="bg-white border border-slate-200 border-t-0 rounded-b-lg p-5 shadow-xs min-h-[450px]">
@@ -308,7 +306,7 @@ export default function CustomerDetailPage() {
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+            <Card className="p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <span className="font-bold text-slate-800 text-sm">HTTP REST Wholesale Ingress (v1)</span>
                 <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">ACTIVE</span>
@@ -327,7 +325,7 @@ export default function CustomerDetailPage() {
                   </code>
                 </div>
               </div>
-            </div>
+            </Card>
           </div>
         )}
 
@@ -347,40 +345,40 @@ export default function CustomerDetailPage() {
             </div>
 
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2.5 px-3">System ID</th>
-                    <th className="py-2.5 px-3">Bind Type</th>
-                    <th className="py-2.5 px-3">Max Sessions</th>
-                    <th className="py-2.5 px-3">Active Binds</th>
-                    <th className="py-2.5 px-3">TPS Limit</th>
-                    <th className="py-2.5 px-3">Allowed Source IPs</th>
-                    <th className="py-2.5 px-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+              <Table className="w-full text-xs text-left">
+                <TableHeader className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2.5 px-3">System ID</TableHead>
+                    <TableHead className="py-2.5 px-3">Bind Type</TableHead>
+                    <TableHead className="py-2.5 px-3">Max Sessions</TableHead>
+                    <TableHead className="py-2.5 px-3">Active Binds</TableHead>
+                    <TableHead className="py-2.5 px-3">TPS Limit</TableHead>
+                    <TableHead className="py-2.5 px-3">Allowed Source IPs</TableHead>
+                    <TableHead className="py-2.5 px-3">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100 font-mono text-[11px]">
                   {custSmppAccounts.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="text-center py-6 text-slate-400">
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-6 text-slate-400">
                         No SMPP accounts configured for this customer.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     custSmppAccounts.map((acc) => (
-                      <tr key={acc.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 font-bold text-blue-600">{acc.systemId}</td>
-                        <td className="py-2.5 px-3">{acc.bindType}</td>
-                        <td className="py-2.5 px-3">{acc.maxSessions}</td>
-                        <td className="py-2.5 px-3 text-emerald-600 font-bold">{acc.activeSessions} Active</td>
-                        <td className="py-2.5 px-3 font-bold">{acc.tpsLimit} TPS</td>
-                        <td className="py-2.5 px-3 text-slate-500">{acc.allowedIps.join(", ")}</td>
-                        <td className="py-2.5 px-3"><StatusBadge status={acc.status} /></td>
-                      </tr>
+                      <TableRow key={acc.id} className="hover:bg-slate-50">
+                        <TableCell className="py-2.5 px-3 font-bold text-blue-600">{acc.systemId}</TableCell>
+                        <TableCell className="py-2.5 px-3">{acc.bindType}</TableCell>
+                        <TableCell className="py-2.5 px-3">{acc.maxSessions}</TableCell>
+                        <TableCell className="py-2.5 px-3 text-emerald-600 font-bold">{acc.activeSessions} Active</TableCell>
+                        <TableCell className="py-2.5 px-3 font-bold">{acc.tpsLimit} TPS</TableCell>
+                        <TableCell className="py-2.5 px-3 text-slate-500">{acc.allowedIps.join(", ")}</TableCell>
+                        <TableCell className="py-2.5 px-3"><StatusBadge status={acc.status} /></TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
@@ -413,12 +411,12 @@ export default function CustomerDetailPage() {
                         <span className="font-bold text-slate-900 text-sm">{acc.username}</span>
                         <StatusBadge status={acc.status} />
                       </div>
-                      <button
+                      <Button
                         onClick={() => handleRegenKey(acc.id)}
-                        className="px-2.5 py-1 text-[11px] bg-slate-800 text-white rounded hover:bg-slate-700"
+                        variant="dark" size="xs"
                       >
                         Regenerate API Key
-                      </button>
+                      </Button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
@@ -463,53 +461,53 @@ export default function CustomerDetailPage() {
             </div>
 
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2.5 px-3">Session ID</th>
-                    <th className="py-2.5 px-3">Remote Client IP</th>
-                    <th className="py-2.5 px-3">Bind Type</th>
-                    <th className="py-2.5 px-3">Connected At</th>
-                    <th className="py-2.5 px-3">Last Packet</th>
-                    <th className="py-2.5 px-3">Current TPS</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+              <Table className="w-full text-xs text-left">
+                <TableHeader className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2.5 px-3">Session ID</TableHead>
+                    <TableHead className="py-2.5 px-3">Remote Client IP</TableHead>
+                    <TableHead className="py-2.5 px-3">Bind Type</TableHead>
+                    <TableHead className="py-2.5 px-3">Connected At</TableHead>
+                    <TableHead className="py-2.5 px-3">Last Packet</TableHead>
+                    <TableHead className="py-2.5 px-3">Current TPS</TableHead>
+                    <TableHead className="py-2.5 px-3">Status</TableHead>
+                    <TableHead className="py-2.5 px-3 text-right">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100 font-mono text-[11px]">
                   {custSessions.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="text-center py-6 text-slate-400">
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-6 text-slate-400">
                         No active SMPP sessions for this customer.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     custSessions.map((sess) => (
-                      <tr key={sess.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 font-bold text-blue-600">{sess.sessionId}</td>
-                        <td className="py-2.5 px-3">{sess.remoteIp}</td>
-                        <td className="py-2.5 px-3">{sess.bindType}</td>
-                        <td className="py-2.5 px-3 text-slate-500">{sess.connectedAt.slice(11, 19)}</td>
-                        <td className="py-2.5 px-3 text-slate-500">{sess.lastActivity.slice(11, 19)}</td>
-                        <td className="py-2.5 px-3 font-bold text-slate-900">{sess.currentTps} TPS</td>
-                        <td className="py-2.5 px-3"><StatusBadge status={sess.status} /></td>
-                        <td className="py-2.5 px-3 text-right">
+                      <TableRow key={sess.id} className="hover:bg-slate-50">
+                        <TableCell className="py-2.5 px-3 font-bold text-blue-600">{sess.sessionId}</TableCell>
+                        <TableCell className="py-2.5 px-3">{sess.remoteIp}</TableCell>
+                        <TableCell className="py-2.5 px-3">{sess.bindType}</TableCell>
+                        <TableCell className="py-2.5 px-3 text-slate-500">{sess.connectedAt.slice(11, 19)}</TableCell>
+                        <TableCell className="py-2.5 px-3 text-slate-500">{sess.lastActivity.slice(11, 19)}</TableCell>
+                        <TableCell className="py-2.5 px-3 font-bold text-slate-900">{sess.currentTps} TPS</TableCell>
+                        <TableCell className="py-2.5 px-3"><StatusBadge status={sess.status} /></TableCell>
+                        <TableCell className="py-2.5 px-3 text-right">
                           {sess.status === "Bound" ? (
-                            <button
+                            <Button
                               onClick={() => handleDisconnectSession(sess.sessionId)}
-                              className="px-2 py-1 text-[10px] font-sans font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 rounded border border-rose-200"
+                              variant="soft-destructive" size="xs" className="text-[10px]"
                             >
                               Disconnect
-                            </button>
+                            </Button>
                           ) : (
                             <span className="text-slate-400 text-[10px]">Disconnected</span>
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
@@ -550,38 +548,38 @@ export default function CustomerDetailPage() {
               Wholesale Selling Rate Deck
             </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left font-mono">
-                <thead className="bg-slate-100 text-slate-600 text-[11px] uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2.5 px-3">Destination Country</th>
-                    <th className="py-2.5 px-3">Network Operator</th>
-                    <th className="py-2.5 px-3">Traffic Category</th>
-                    <th className="py-2.5 px-3">Selling Rate / SMS</th>
-                    <th className="py-2.5 px-3">Currency</th>
-                    <th className="py-2.5 px-3">Last Modified</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-[11px]">
+              <Table className="w-full text-xs text-left font-mono">
+                <TableHeader className="bg-slate-100 text-slate-600 text-[11px] uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2.5 px-3">Destination Country</TableHead>
+                    <TableHead className="py-2.5 px-3">Network Operator</TableHead>
+                    <TableHead className="py-2.5 px-3">Traffic Category</TableHead>
+                    <TableHead className="py-2.5 px-3">Selling Rate / SMS</TableHead>
+                    <TableHead className="py-2.5 px-3">Currency</TableHead>
+                    <TableHead className="py-2.5 px-3">Last Modified</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100 text-[11px]">
                   {custPricing.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="text-center py-6 text-slate-400">
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-6 text-slate-400">
                         Using default global rate card ($0.0145 / SMS).
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     custPricing.map((prc) => (
-                      <tr key={prc.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 font-bold text-slate-900">{prc.country}</td>
-                        <td className="py-2.5 px-3">{prc.operator}</td>
-                        <td className="py-2.5 px-3">{prc.trafficType}</td>
-                        <td className="py-2.5 px-3 font-bold text-blue-600">${prc.ratePerSms.toFixed(4)}</td>
-                        <td className="py-2.5 px-3">{prc.currency}</td>
-                        <td className="py-2.5 px-3 text-slate-400">{formatDateTime(prc.updatedAt)}</td>
-                      </tr>
+                      <TableRow key={prc.id} className="hover:bg-slate-50">
+                        <TableCell className="py-2.5 px-3 font-bold text-slate-900">{prc.country}</TableCell>
+                        <TableCell className="py-2.5 px-3">{prc.operator}</TableCell>
+                        <TableCell className="py-2.5 px-3">{prc.trafficType}</TableCell>
+                        <TableCell className="py-2.5 px-3 font-bold text-blue-600">${prc.ratePerSms.toFixed(4)}</TableCell>
+                        <TableCell className="py-2.5 px-3">{prc.currency}</TableCell>
+                        <TableCell className="py-2.5 px-3 text-slate-400">{formatDateTime(prc.updatedAt)}</TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
@@ -593,47 +591,47 @@ export default function CustomerDetailPage() {
               Recent Message Traffic from {customer.name}
             </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left font-mono text-[11px]">
-                <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-3">Internal ID</th>
-                    <th className="py-2 px-3">Customer Ref</th>
-                    <th className="py-2 px-3">Destination</th>
-                    <th className="py-2 px-3">Supplier Msg ID</th>
-                    <th className="py-2 px-3">Cost / Charge</th>
-                    <th className="py-2 px-3">Status</th>
-                    <th className="py-2 px-3 text-right">Inspect</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <Table className="w-full text-xs text-left font-mono text-[11px]">
+                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2 px-3">Internal ID</TableHead>
+                    <TableHead className="py-2 px-3">Customer Ref</TableHead>
+                    <TableHead className="py-2 px-3">Destination</TableHead>
+                    <TableHead className="py-2 px-3">Supplier Msg ID</TableHead>
+                    <TableHead className="py-2 px-3">Cost / Charge</TableHead>
+                    <TableHead className="py-2 px-3">Status</TableHead>
+                    <TableHead className="py-2 px-3 text-right">Inspect</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100">
                   {custMessages.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="text-center py-6 text-slate-400">
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-6 text-slate-400">
                         No recent message traffic captured for this customer.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     custMessages.map((msg) => (
-                      <tr key={msg.internalMessageId} className="hover:bg-slate-50">
-                        <td className="py-2 px-3 font-bold text-blue-600">{msg.internalMessageId}</td>
-                        <td className="py-2 px-3 text-slate-500">{msg.customerMessageRef}</td>
-                        <td className="py-2 px-3 font-bold text-slate-800">{msg.destinationNumber}</td>
-                        <td className="py-2 px-3 text-blue-700 font-bold">{msg.supplierMessageId}</td>
-                        <td className="py-2 px-3">${msg.sellingPrice.toFixed(4)}</td>
-                        <td className="py-2 px-3"><StatusBadge status={msg.deliveryStatus} /></td>
-                        <td className="py-2 px-3 text-right">
-                          <button
+                      <TableRow key={msg.internalMessageId} className="hover:bg-slate-50">
+                        <TableCell className="py-2 px-3 font-bold text-blue-600">{msg.internalMessageId}</TableCell>
+                        <TableCell className="py-2 px-3 text-slate-500">{msg.customerMessageRef}</TableCell>
+                        <TableCell className="py-2 px-3 font-bold text-slate-800">{msg.destinationNumber}</TableCell>
+                        <TableCell className="py-2 px-3 text-blue-700 font-bold">{msg.supplierMessageId}</TableCell>
+                        <TableCell className="py-2 px-3">${msg.sellingPrice.toFixed(4)}</TableCell>
+                        <TableCell className="py-2 px-3"><StatusBadge status={msg.deliveryStatus} /></TableCell>
+                        <TableCell className="py-2 px-3 text-right">
+                          <Button
                             onClick={() => setSelectedMessage(msg)}
-                            className="text-blue-600 hover:underline font-sans font-semibold"
+                            variant="link" className="h-auto p-0"
                           >
                             Inspect
-                          </button>
-                        </td>
-                      </tr>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
@@ -645,38 +643,38 @@ export default function CustomerDetailPage() {
               Delivery Reports Dispatched to Customer
             </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left text-[11px]">
-                <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-3">Internal Msg ID</th>
-                    <th className="py-2 px-3">Supplier ID</th>
-                    <th className="py-2 px-3">Destination</th>
-                    <th className="py-2 px-3">Supplier DLR</th>
-                    <th className="py-2 px-3">Normalized Status</th>
-                    <th className="py-2 px-3">Client Callback</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <Table className="w-full text-xs text-left text-[11px]">
+                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2 px-3">Internal Msg ID</TableHead>
+                    <TableHead className="py-2 px-3">Supplier ID</TableHead>
+                    <TableHead className="py-2 px-3">Destination</TableHead>
+                    <TableHead className="py-2 px-3">Supplier DLR</TableHead>
+                    <TableHead className="py-2 px-3">Normalized Status</TableHead>
+                    <TableHead className="py-2 px-3">Client Callback</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100">
                   {custDlr.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="text-center py-6 text-slate-400">
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-6 text-slate-400">
                         No DLRs logged for this customer.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     custDlr.map((dlr) => (
-                      <tr key={dlr.id} className="hover:bg-slate-50">
-                        <td className="py-2 px-3 font-bold text-blue-600">{dlr.internalMessageId}</td>
-                        <td className="py-2 px-3 text-slate-700">{dlr.supplierMessageId}</td>
-                        <td className="py-2 px-3">{dlr.destination}</td>
-                        <td className="py-2 px-3 text-slate-700">{dlr.supplierStatus}</td>
-                        <td className="py-2 px-3"><StatusBadge status={dlr.normalizedStatus} /></td>
-                        <td className="py-2 px-3 text-emerald-700 font-bold">{dlr.customerNotificationStatus} ({dlr.customerNotificationType})</td>
-                      </tr>
+                      <TableRow key={dlr.id} className="hover:bg-slate-50">
+                        <TableCell className="py-2 px-3 font-bold text-blue-600">{dlr.internalMessageId}</TableCell>
+                        <TableCell className="py-2 px-3 text-slate-700">{dlr.supplierMessageId}</TableCell>
+                        <TableCell className="py-2 px-3">{dlr.destination}</TableCell>
+                        <TableCell className="py-2 px-3 text-slate-700">{dlr.supplierStatus}</TableCell>
+                        <TableCell className="py-2 px-3"><StatusBadge status={dlr.normalizedStatus} /></TableCell>
+                        <TableCell className="py-2 px-3 text-emerald-700 font-bold">{dlr.customerNotificationStatus} ({dlr.customerNotificationType})</TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
@@ -713,49 +711,49 @@ export default function CustomerDetailPage() {
                 <h4 className="font-bold uppercase text-slate-800 text-xs">
                   Financial Ledger & Transaction History
                 </h4>
-                <button
+                <Button
                   onClick={() => setIsWalletModalOpen(true)}
-                  className="px-3 py-1 bg-emerald-600 text-white rounded font-sans font-semibold text-xs hover:bg-emerald-700"
+                  variant="success" size="xs"
                 >
                   Adjust Balance / Top-Up
-                </button>
+                </Button>
               </div>
 
               <div className="overflow-x-auto border border-slate-200 rounded-lg">
-                <table className="w-full text-xs text-left text-[11px]">
-                  <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                    <tr>
-                      <th className="py-2 px-3">Transaction ID</th>
-                      <th className="py-2 px-3">Type</th>
-                      <th className="py-2 px-3">Amount</th>
-                      <th className="py-2 px-3">Balance After</th>
-                      <th className="py-2 px-3">Reference & Reason</th>
-                      <th className="py-2 px-3">Timestamp</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+                <Table className="w-full text-xs text-left text-[11px]">
+                  <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                    <TableRow>
+                      <TableHead className="py-2 px-3">Transaction ID</TableHead>
+                      <TableHead className="py-2 px-3">Type</TableHead>
+                      <TableHead className="py-2 px-3">Amount</TableHead>
+                      <TableHead className="py-2 px-3">Balance After</TableHead>
+                      <TableHead className="py-2 px-3">Reference & Reason</TableHead>
+                      <TableHead className="py-2 px-3">Timestamp</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-slate-100">
                     {custTransactions.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="text-center py-6 text-slate-400">
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-6 text-slate-400">
                           No transactions found.
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ) : (
                       custTransactions.map((tx) => (
-                        <tr key={tx.id} className="hover:bg-slate-50">
-                          <td className="py-2 px-3 font-bold text-blue-600">{tx.id}</td>
-                          <td className="py-2 px-3 font-semibold text-slate-800">{tx.type}</td>
-                          <td className={`py-2 px-3 font-bold ${tx.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                        <TableRow key={tx.id} className="hover:bg-slate-50">
+                          <TableCell className="py-2 px-3 font-bold text-blue-600">{tx.id}</TableCell>
+                          <TableCell className="py-2 px-3 font-semibold text-slate-800">{tx.type}</TableCell>
+                          <TableCell className={`py-2 px-3 font-bold ${tx.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                             {tx.amount >= 0 ? `+${formatCurrency(tx.amount)}` : formatCurrency(tx.amount)}
-                          </td>
-                          <td className="py-2 px-3 font-bold text-slate-900">{formatCurrency(tx.balanceAfter)}</td>
-                          <td className="py-2 px-3 text-slate-600">{tx.reference} - {tx.description}</td>
-                          <td className="py-2 px-3 text-slate-400">{formatDateTime(tx.timestamp)}</td>
-                        </tr>
+                          </TableCell>
+                          <TableCell className="py-2 px-3 font-bold text-slate-900">{formatCurrency(tx.balanceAfter)}</TableCell>
+                          <TableCell className="py-2 px-3 text-slate-600">{tx.reference} - {tx.description}</TableCell>
+                          <TableCell className="py-2 px-3 text-slate-400">{formatDateTime(tx.timestamp)}</TableCell>
+                        </TableRow>
                       ))
                     )}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </div>
           </div>
@@ -768,36 +766,36 @@ export default function CustomerDetailPage() {
               Raw Protocol Communication Logs
             </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <table className="w-full text-xs text-left text-[11px]">
-                <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-3">Timestamp</th>
-                    <th className="py-2 px-3">System ID</th>
-                    <th className="py-2 px-3">Command</th>
-                    <th className="py-2 px-3">Status Code</th>
-                    <th className="py-2 px-3">Details / PDU Data</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
+              <Table className="w-full text-xs text-left text-[11px]">
+                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2 px-3">Timestamp</TableHead>
+                    <TableHead className="py-2 px-3">System ID</TableHead>
+                    <TableHead className="py-2 px-3">Command</TableHead>
+                    <TableHead className="py-2 px-3">Status Code</TableHead>
+                    <TableHead className="py-2 px-3">Details / PDU Data</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100">
                   {custLogs.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="text-center py-6 text-slate-400">
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center py-6 text-slate-400">
                         No log records found for this customer.
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     custLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-slate-50">
-                        <td className="py-2 px-3 text-slate-400">{log.timestamp.slice(11, 19)}</td>
-                        <td className="py-2 px-3 font-bold text-blue-600">{log.systemId}</td>
-                        <td className="py-2 px-3 font-semibold text-slate-800">{log.command}</td>
-                        <td className="py-2 px-3 text-emerald-700 font-bold">{log.commandStatus}</td>
-                        <td className="py-2 px-3 text-slate-600">{log.details}</td>
-                      </tr>
+                      <TableRow key={log.id} className="hover:bg-slate-50">
+                        <TableCell className="py-2 px-3 text-slate-400">{log.timestamp.slice(11, 19)}</TableCell>
+                        <TableCell className="py-2 px-3 font-bold text-blue-600">{log.systemId}</TableCell>
+                        <TableCell className="py-2 px-3 font-semibold text-slate-800">{log.command}</TableCell>
+                        <TableCell className="py-2 px-3 text-emerald-700 font-bold">{log.commandStatus}</TableCell>
+                        <TableCell className="py-2 px-3 text-slate-600">{log.details}</TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         )}
@@ -814,41 +812,41 @@ export default function CustomerDetailPage() {
         <form onSubmit={handleWalletAdjust} className="space-y-4 text-xs">
           <div>
             <label className="block text-slate-600 font-semibold mb-1">Top-Up Amount ($ USD) *</label>
-            <input
+            <Input
               type="number"
               step="0.01"
               value={walletAmount}
               onChange={(e) => setWalletAmount(Number(e.target.value))}
-              className="w-full p-2 border border-slate-200 rounded-md font-mono text-sm focus:ring-1 focus:ring-blue-500"
+              className="w-full font-mono text-sm"
               required
             />
           </div>
 
           <div>
             <label className="block text-slate-600 font-semibold mb-1">Payment Reference / Note *</label>
-            <input
+            <Input
               type="text"
               value={walletReason}
               onChange={(e) => setWalletReason(e.target.value)}
-              className="w-full p-2 border border-slate-200 rounded-md focus:ring-1 focus:ring-blue-500"
+              className="w-full"
               required
             />
           </div>
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setIsWalletModalOpen(false)}
-              className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-md font-semibold"
+              variant="ghost"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="px-4 py-2 bg-emerald-600 text-white rounded-md font-semibold hover:bg-emerald-700 shadow-sm"
+              variant="success"
             >
               Confirm Balance Adjustment
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

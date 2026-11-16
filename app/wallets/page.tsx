@@ -20,6 +20,10 @@ import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
 import { CustomerWallet } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function WalletsPage() {
   const { wallets, adjustWalletBalance, customers } = useAppData();
@@ -107,38 +111,38 @@ export default function WalletsPage() {
       </div>
 
       {/* Wallets Table */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex items-center justify-between">
           <div className="relative w-72 font-mono">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-            <input
+            <Input
               type="text"
               placeholder="Search customer wallet..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono focus:ring-1 focus:ring-blue-500"
+              className="w-full pl-8 pr-3 font-mono"
             />
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3 font-sans">Customer Gateway</th>
-                <th className="py-2.5 px-3">Available Balance</th>
-                <th className="py-2.5 px-3">Credit Limit</th>
-                <th className="py-2.5 px-3">Credit Utilized</th>
-                <th className="py-2.5 px-3">Currency</th>
-                <th className="py-2.5 px-3">Last Transaction</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right font-sans">Financial Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3 font-sans">Customer Gateway</TableHead>
+                <TableHead className="py-2.5 px-3">Available Balance</TableHead>
+                <TableHead className="py-2.5 px-3">Credit Limit</TableHead>
+                <TableHead className="py-2.5 px-3">Credit Utilized</TableHead>
+                <TableHead className="py-2.5 px-3">Currency</TableHead>
+                <TableHead className="py-2.5 px-3">Last Transaction</TableHead>
+                <TableHead className="py-2.5 px-3">Status</TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-sans">Financial Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {filteredWallets.map((w) => (
-                <tr key={w.customerId} className="hover:bg-slate-50">
-                  <td className="py-2.5 px-3 font-sans">
+                <TableRow key={w.customerId} className="hover:bg-slate-50">
+                  <TableCell className="py-2.5 px-3 font-sans">
                     <Link
                       href={`/customers/${w.customerId}`}
                       className="font-bold text-blue-600 hover:underline block"
@@ -146,54 +150,54 @@ export default function WalletsPage() {
                       {w.customerName}
                     </Link>
                     <span className="text-[10px] text-slate-400 font-mono">{w.customerId}</span>
-                  </td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900 text-xs">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-900 text-xs">
                     {formatCurrency(w.balance, w.currency)}
-                  </td>
-                  <td className="py-2.5 px-3 font-semibold text-slate-700">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 font-semibold text-slate-700">
                     {formatCurrency(w.creditLimit, w.currency)}
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-600">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-600">
                     {formatCurrency(w.creditUsed, w.currency)}
-                  </td>
-                  <td className="py-2.5 px-3 font-bold">{w.currency}</td>
-                  <td className="py-2.5 px-3 text-slate-500">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold">{w.currency}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-500">
                     {formatDateTime(w.lastTransaction)}
-                  </td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <StatusBadge status={w.status} />
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-sans">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right font-sans">
                     <div className="flex items-center justify-end gap-1.5">
-                      <button
+                      <Button
                         onClick={() => handleOpenAction(w, "Credit Deposit")}
-                        className="px-2 py-1 text-[10px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded border border-emerald-200"
+                        variant="soft-success" size="xs" className="text-[10px]"
                         title="Add Credit"
                       >
                         + Credit
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         onClick={() => handleOpenAction(w, "Traffic Deduction")}
-                        className="px-2 py-1 text-[10px] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 rounded border border-rose-200"
+                        variant="soft-destructive" size="xs" className="text-[10px]"
                         title="Deduct Credit"
                       >
                         - Deduct
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         onClick={() => handleOpenAction(w, "Credit Limit Adjustment")}
-                        className="px-2 py-1 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded"
+                        variant="secondary" size="xs" className="text-[10px]"
                         title="Modify Limit"
                       >
                         Set Limit
-                      </button>
+                      </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* Action Confirmation Modal */}
       <Modal
@@ -208,41 +212,40 @@ export default function WalletsPage() {
             <label className="block text-slate-600 font-semibold mb-1">
               {actionType === "Credit Limit Adjustment" ? "New Credit Limit ($ USD)" : "Amount ($ USD)"} *
             </label>
-            <input
+            <Input
               type="number"
               step="0.01"
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
-              className="w-full p-2 border border-slate-200 rounded-md font-mono text-sm focus:ring-1 focus:ring-blue-500"
+              className="w-full font-mono text-sm"
               required
             />
           </div>
 
           <div>
             <label className="block text-slate-600 font-semibold mb-1">Administrative Note / Reference *</label>
-            <input
+            <Input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full p-2 border border-slate-200 rounded-md focus:ring-1 focus:ring-blue-500"
+              className="w-full"
               required
             />
           </div>
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-md font-semibold"
+              variant="ghost"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 shadow-sm"
             >
               Execute Adjustment
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

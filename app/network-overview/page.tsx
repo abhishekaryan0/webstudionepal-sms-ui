@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Network, Globe, Radio, Server, ArrowRight } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
+import { Card } from "@/components/ui/card";
 
 export default function NetworkOverviewPage() {
   const { customers, suppliers, smppSessions } = useAppData();
@@ -21,7 +22,7 @@ export default function NetworkOverviewPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Left: Downstream Clients */}
-        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3 font-mono text-xs">
+        <Card className="p-4 space-y-3 font-mono text-xs">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <span className="font-bold text-slate-900 text-sm font-sans flex items-center gap-1.5">
               <Radio className="w-4 h-4 text-blue-600" />
@@ -45,7 +46,7 @@ export default function NetworkOverviewPage() {
               </div>
             ))}
           </div>
-        </div>
+        </Card>
 
         {/* Center: Sales Boostify Switching Core */}
         <div className="bg-slate-900 text-slate-200 rounded-lg p-5 shadow-md flex flex-col justify-between font-mono text-xs border border-slate-800">
@@ -80,7 +81,7 @@ export default function NetworkOverviewPage() {
         </div>
 
         {/* Right: Upstream Suppliers */}
-        <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3 font-mono text-xs">
+        <Card className="p-4 space-y-3 font-mono text-xs">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <span className="font-bold text-slate-900 text-sm font-sans flex items-center gap-1.5">
               <Globe className="w-4 h-4 text-emerald-600" />
@@ -104,7 +105,7 @@ export default function NetworkOverviewPage() {
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

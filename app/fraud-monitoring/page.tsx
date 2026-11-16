@@ -7,6 +7,8 @@ import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export default function FraudMonitoringPage() {
   const { fraudAlerts } = useAppData();
@@ -39,9 +41,9 @@ export default function FraudMonitoringPage() {
 
       <div className="space-y-4">
         {alerts.map((alert) => (
-          <div
+          <Card
             key={alert.id}
-            className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3 font-mono text-xs border-l-4 border-l-rose-500"
+            className="p-4 space-y-3 font-mono text-xs border-l-4 border-l-rose-500"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center gap-2">
@@ -72,22 +74,22 @@ export default function FraudMonitoringPage() {
             <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-2 font-sans">
               {alert.status === "Flagged" && (
                 <>
-                  <button
+                  <Button
                     onClick={() => handleResolve(alert.id)}
-                    className="px-3 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded"
+                    variant="secondary" size="xs"
                   >
                     Mark False Positive
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     onClick={() => handleBlockCustomer(alert.id, alert.customerName)}
-                    className="px-3 py-1 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded shadow-xs"
+                    variant="destructive" size="xs"
                   >
                     Block Client Ingress
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

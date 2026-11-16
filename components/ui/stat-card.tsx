@@ -1,4 +1,6 @@
 import React from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 interface StatCardProps {
@@ -15,6 +17,15 @@ interface StatCardProps {
   className?: string;
 }
 
+const accents = {
+  blue: { border: "border-l-blue-600", icon: "bg-blue-50 text-blue-600" },
+  cyan: { border: "border-l-cyan-500", icon: "bg-cyan-50 text-cyan-600" },
+  emerald: { border: "border-l-emerald-600", icon: "bg-emerald-50 text-emerald-600" },
+  amber: { border: "border-l-amber-500", icon: "bg-amber-50 text-amber-600" },
+  rose: { border: "border-l-rose-500", icon: "bg-rose-50 text-rose-600" },
+  purple: { border: "border-l-purple-600", icon: "bg-purple-50 text-purple-600" },
+} as const;
+
 export function StatCard({
   title,
   value,
@@ -25,48 +36,45 @@ export function StatCard({
   highlightColor = "blue",
   className,
 }: StatCardProps) {
-  const borderHighlight = {
-    blue: "border-l-blue-600",
-    cyan: "border-l-cyan-500",
-    emerald: "border-l-emerald-600",
-    amber: "border-l-amber-500",
-    rose: "border-l-rose-500",
-    purple: "border-l-purple-600",
-  }[highlightColor];
+  const accent = accents[highlightColor];
 
   return (
-    <div
+    <Card
       className={cn(
-        "bg-white border border-slate-200 rounded-lg p-3.5 shadow-sm border-l-4 transition hover:border-slate-300",
-        borderHighlight,
+        "border-l-4 p-3.5 transition-all hover:-translate-y-px hover:shadow-md",
+        accent.border,
         className
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 font-mono truncate">
+        <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500">
           {title}
         </span>
-        {Icon && <Icon className="w-4 h-4 text-slate-400 shrink-0" />}
-      </div>
-
-      <div className="mt-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-xl md:text-2xl font-bold text-slate-900 font-sans tracking-tight">
-          {value}
-        </span>
-        {badge && (
-          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold border border-slate-200">
-            {badge}
+        {Icon && (
+          <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md", accent.icon)}>
+            <Icon className="h-4 w-4" />
           </span>
         )}
       </div>
 
+      <div className="mt-1.5 flex items-baseline justify-between gap-2">
+        <span className="font-sans text-xl font-bold tracking-tight text-slate-900 md:text-2xl">
+          {value}
+        </span>
+        {badge && (
+          <Badge variant="secondary" className="font-mono">
+            {badge}
+          </Badge>
+        )}
+      </div>
+
       {(subtitle || trend) && (
-        <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+        <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-slate-500">
           {subtitle && <span className="truncate">{subtitle}</span>}
           {trend && (
             <span
               className={cn(
-                "font-semibold ml-auto shrink-0",
+                "ml-auto shrink-0 font-semibold",
                 trend.isPositive ? "text-emerald-600" : "text-rose-600"
               )}
             >
@@ -75,6 +83,6 @@ export function StatCard({
           )}
         </div>
       )}
-    </div>
+    </Card>
   );
 }

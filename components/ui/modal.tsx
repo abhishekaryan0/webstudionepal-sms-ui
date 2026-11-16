@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { X } from "lucide-react";
+import React from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 interface ModalProps {
@@ -13,6 +19,18 @@ interface ModalProps {
   maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl";
 }
 
+const maxWidthClass = {
+  sm: "sm:max-w-sm",
+  md: "sm:max-w-md",
+  lg: "sm:max-w-lg",
+  xl: "sm:max-w-xl",
+  "2xl": "sm:max-w-2xl",
+} as const;
+
+/**
+ * Thin wrapper around the shadcn Dialog that keeps the original
+ * `isOpen / onClose / title / subtitle` API used across the console.
+ */
 export function Modal({
   isOpen,
   onClose,
@@ -21,62 +39,26 @@ export function Modal({
   children,
   maxWidth = "lg",
 }: ModalProps) {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  const maxWidthClass = {
-    sm: "max-w-sm",
-    md: "max-w-md",
-    lg: "max-w-lg",
-    xl: "max-w-xl",
-    "2xl": "max-w-2xl",
-  }[maxWidth];
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
-        onClick={onClose}
-      />
-
-      {/* Dialog Window */}
-      <div
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
         className={cn(
-          "relative bg-white border border-slate-200 rounded-lg shadow-2xl w-full z-10 overflow-hidden flex flex-col max-h-[90vh]",
-          maxWidthClass
+          "flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0",
+          maxWidthClass[maxWidth]
         )}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-slate-50">
-          <div>
-            <h3 className="font-bold text-slate-900 text-sm">{title}</h3>
-            {subtitle && <p className="text-xs text-slate-500 font-mono mt-0.5">{subtitle}</p>}
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="p-5 overflow-y-auto navy-scroll flex-1">{children}</div>
-      </div>
-    </div>
+        <DialogHeader className="space-y-0.5 border-b bg-slate-50/80 px-5 py-3.5 pr-12 text-left">
+          <DialogTitle className="text-sm font-bold text-slate-900">{title}</DialogTitle>
+          {subtitle ? (
+            <DialogDescription className="font-mono text-xs text-slate-500">
+              {subtitle}
+            </DialogDescription>
+          ) : (
+            <DialogDescription className="sr-only">{title}</DialogDescription>
+          )}
+        </DialogHeader>
+        <div className="navy-scroll flex-1 overflow-y-auto p-5">{children}</div>
+      </DialogContent>
+    </Dialog>
   );
 }

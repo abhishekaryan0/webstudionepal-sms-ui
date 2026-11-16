@@ -18,6 +18,11 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "sonner";
 import { BindType } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function SmppAccountsPage() {
   const { smppAccounts, customers, addSmppAccount } = useAppData();
@@ -113,13 +118,13 @@ export default function SmppAccountsPage() {
           </p>
         </div>
 
-        <button
+        <Button
           onClick={() => setIsCreateModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-md hover:bg-blue-700 transition shadow-sm self-start sm:self-auto"
+          size="sm" className="self-start sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Provision SMPP System ID</span>
-        </button>
+        </Button>
       </div>
 
       {/* Connection Endpoint Banner */}
@@ -151,16 +156,16 @@ export default function SmppAccountsPage() {
       </div>
 
       {/* Search and Table */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex items-center justify-between">
           <div className="relative w-72">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-            <input
+            <Input
               type="text"
               placeholder="Search by System ID, customer or IP..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono focus:ring-1 focus:ring-blue-500"
+              className="w-full pl-8 pr-3 font-mono"
             />
           </div>
           <span className="text-xs font-mono text-slate-400">
@@ -169,45 +174,45 @@ export default function SmppAccountsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3">System ID</th>
-                <th className="py-2.5 px-3">Customer Company</th>
-                <th className="py-2.5 px-3">Host & Port</th>
-                <th className="py-2.5 px-3">Bind Type</th>
-                <th className="py-2.5 px-3">Sessions (Act/Max)</th>
-                <th className="py-2.5 px-3">TPS Limit</th>
-                <th className="py-2.5 px-3">Whitelisted IPs</th>
-                <th className="py-2.5 px-3">Last Connected</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+          <Table className="w-full text-xs text-left">
+            <TableHeader className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3">System ID</TableHead>
+                <TableHead className="py-2.5 px-3">Customer Company</TableHead>
+                <TableHead className="py-2.5 px-3">Host & Port</TableHead>
+                <TableHead className="py-2.5 px-3">Bind Type</TableHead>
+                <TableHead className="py-2.5 px-3">Sessions (Act/Max)</TableHead>
+                <TableHead className="py-2.5 px-3">TPS Limit</TableHead>
+                <TableHead className="py-2.5 px-3">Whitelisted IPs</TableHead>
+                <TableHead className="py-2.5 px-3">Last Connected</TableHead>
+                <TableHead className="py-2.5 px-3">Status</TableHead>
+                <TableHead className="py-2.5 px-3 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 font-mono text-[11px]">
               {filteredAccounts.map((acc) => (
-                <tr key={acc.id} className="hover:bg-slate-50/80 transition">
-                  <td className="py-2.5 px-3">
+                <TableRow key={acc.id} className="hover:bg-slate-50/80 transition">
+                  <TableCell className="py-2.5 px-3">
                     <span className="font-bold text-blue-600 block">{acc.systemId}</span>
                     <span className="text-[10px] text-slate-400">{acc.id}</span>
-                  </td>
-                  <td className="py-2.5 px-3 font-sans">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 font-sans">
                     <Link
                       href={`/customers/${acc.customerId}`}
                       className="font-semibold text-slate-800 hover:text-blue-600"
                     >
                       {acc.customerName}
                     </Link>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-700">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">
                     {acc.host}:{acc.port}
-                  </td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">
                       {acc.bindType}
                     </span>
-                  </td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3">
                     {acc.activeSessions > 0 ? (
                       <span className="text-emerald-600 font-bold flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 status-pulse-green"></span>
@@ -216,34 +221,34 @@ export default function SmppAccountsPage() {
                     ) : (
                       <span className="text-slate-400">0 / {acc.maxSessions}</span>
                     )}
-                  </td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-900">
                     {acc.tpsLimit} TPS
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-600 max-w-[150px] truncate" title={acc.allowedIps.join(", ")}>
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-600 max-w-[150px] truncate" title={acc.allowedIps.join(", ")}>
                     {acc.allowedIps.join(", ")}
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-500">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-500">
                     {acc.lastConnected.includes("T") ? acc.lastConnected.slice(11, 19) : acc.lastConnected}
-                  </td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <StatusBadge status={acc.status} />
-                  </td>
-                  <td className="py-2.5 px-3 text-right">
-                    <button
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right">
+                    <Button
                       onClick={() => copyConnectionSnippet(acc.systemId)}
-                      className="p-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded"
+                      variant="ghost" size="icon-xs"
                       title="Copy Connection Config"
                     >
                       <Copy className="w-3.5 h-3.5" />
-                    </button>
-                  </td>
-                </tr>
+                    </Button>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* Provision SMPP Account Modal */}
       <Modal
@@ -256,39 +261,40 @@ export default function SmppAccountsPage() {
         <form onSubmit={handleCreate} className="space-y-4 text-xs">
           <div>
             <label className="block text-slate-600 font-semibold mb-1">Select Customer Company *</label>
-            <select
-              value={formData.customerId}
-              onChange={(e) => setFormData({ ...formData, customerId: e.target.value })}
-              className="w-full p-2 border border-slate-200 rounded-md font-mono"
-            >
-              {customers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.id} - {c.platformName})
-                </option>
-              ))}
-            </select>
+            <Select value={formData.customerId} onValueChange={(v) => setFormData({ ...formData, customerId: v })}>
+              <SelectTrigger className="w-full font-mono">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {customers.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    {c.name} ({c.id} - {c.platformName})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">System ID (Login) *</label>
-              <input
+              <Input
                 type="text"
                 placeholder="e.g. ejoin_nepal_trx"
                 value={formData.systemId}
                 onChange={(e) => setFormData({ ...formData, systemId: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md font-mono focus:ring-1 focus:ring-blue-500"
+                className="w-full font-mono"
                 required
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">SMPP Password *</label>
-              <input
+              <Input
                 type="password"
                 placeholder="••••••••••••"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md font-mono"
+                className="w-full font-mono"
                 required
               />
             </div>
@@ -297,61 +303,61 @@ export default function SmppAccountsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Bind Mode</label>
-              <select
-                value={formData.bindType}
-                onChange={(e) => setFormData({ ...formData, bindType: e.target.value as BindType })}
-                className="w-full p-2 border border-slate-200 rounded-md font-mono"
-              >
-                <option value="Transceiver">Transceiver (TRX)</option>
-                <option value="Transmitter">Transmitter (TX)</option>
-                <option value="Receiver">Receiver (RX)</option>
-              </select>
+              <Select value={formData.bindType} onValueChange={(v) => setFormData({ ...formData, bindType: v as BindType })}>
+                <SelectTrigger className="w-full font-mono">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Transceiver">Transceiver (TRX)</SelectItem>
+                  <SelectItem value="Transmitter">Transmitter (TX)</SelectItem>
+                  <SelectItem value="Receiver">Receiver (RX)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Max Sessions</label>
-              <input
+              <Input
                 type="number"
                 value={formData.maxSessions}
                 onChange={(e) => setFormData({ ...formData, maxSessions: Number(e.target.value) })}
-                className="w-full p-2 border border-slate-200 rounded-md font-mono"
+                className="w-full font-mono"
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">TPS Limit</label>
-              <input
+              <Input
                 type="number"
                 value={formData.tpsLimit}
                 onChange={(e) => setFormData({ ...formData, tpsLimit: Number(e.target.value) })}
-                className="w-full p-2 border border-slate-200 rounded-md font-mono"
+                className="w-full font-mono"
               />
             </div>
           </div>
 
           <div>
             <label className="block text-slate-600 font-semibold mb-1">Whitelisted Remote IPs (Comma-separated)</label>
-            <input
+            <Input
               type="text"
               placeholder="e.g. 103.45.67.89, 103.45.67.90"
               value={formData.allowedIps}
               onChange={(e) => setFormData({ ...formData, allowedIps: e.target.value })}
-              className="w-full p-2 border border-slate-200 rounded-md font-mono"
+              className="w-full font-mono"
             />
           </div>
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setIsCreateModalOpen(false)}
-              className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-md font-semibold"
+              variant="ghost"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 shadow-sm"
             >
               Create Account
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

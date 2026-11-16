@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Terminal, Search, ExternalLink } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
 import { formatDateTime } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function ApiLogsPage() {
   const { apiLogs } = useAppData();
@@ -29,27 +31,27 @@ export default function ApiLogsPage() {
         </p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3">Timestamp</th>
-                <th className="py-2.5 px-3 font-sans">Customer</th>
-                <th className="py-2.5 px-3">Method & Endpoint</th>
-                <th className="py-2.5 px-3">Status Code</th>
-                <th className="py-2.5 px-3">Latency</th>
-                <th className="py-2.5 px-3">Client Source IP</th>
-                <th className="py-2.5 px-3">Payload Sample</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3">Timestamp</TableHead>
+                <TableHead className="py-2.5 px-3 font-sans">Customer</TableHead>
+                <TableHead className="py-2.5 px-3">Method & Endpoint</TableHead>
+                <TableHead className="py-2.5 px-3">Status Code</TableHead>
+                <TableHead className="py-2.5 px-3">Latency</TableHead>
+                <TableHead className="py-2.5 px-3">Client Source IP</TableHead>
+                <TableHead className="py-2.5 px-3">Payload Sample</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {filtered.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50">
-                  <td className="py-2.5 px-3 text-slate-500">{formatDateTime(log.timestamp)}</td>
-                  <td className="py-2.5 px-3 font-sans font-semibold text-slate-800">{log.customerName}</td>
-                  <td className="py-2.5 px-3 font-bold text-blue-600">{log.method} {log.endpoint}</td>
-                  <td className="py-2.5 px-3">
+                <TableRow key={log.id} className="hover:bg-slate-50">
+                  <TableCell className="py-2.5 px-3 text-slate-500">{formatDateTime(log.timestamp)}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-sans font-semibold text-slate-800">{log.customerName}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-blue-600">{log.method} {log.endpoint}</TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <span
                       className={`px-1.5 py-0.5 rounded font-bold text-[10px] ${
                         log.statusCode === 200
@@ -59,18 +61,18 @@ export default function ApiLogsPage() {
                     >
                       {log.statusCode}
                     </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-700">{log.latencyMs} ms</td>
-                  <td className="py-2.5 px-3 text-slate-600">{log.ip}</td>
-                  <td className="py-2.5 px-3 text-slate-500 truncate max-w-[250px]" title={log.requestPayload}>
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">{log.latencyMs} ms</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-600">{log.ip}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-500 truncate max-w-[250px]" title={log.requestPayload}>
                     {log.requestPayload}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -6,6 +6,8 @@ import { Wallet, DollarSign, TrendingUp, AlertTriangle } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { StatCard } from "@/components/ui/stat-card";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function SupplierBalancePage() {
   const { suppliers } = useAppData();
@@ -46,38 +48,38 @@ export default function SupplierBalancePage() {
         />
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3 font-sans">Supplier Carrier</th>
-                <th className="py-2.5 px-3">Protocol</th>
-                <th className="py-2.5 px-3">Available Balance</th>
-                <th className="py-2.5 px-3">Cost / SMS</th>
-                <th className="py-2.5 px-3">Est. Remaining Messages</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right font-sans">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3 font-sans">Supplier Carrier</TableHead>
+                <TableHead className="py-2.5 px-3">Protocol</TableHead>
+                <TableHead className="py-2.5 px-3">Available Balance</TableHead>
+                <TableHead className="py-2.5 px-3">Cost / SMS</TableHead>
+                <TableHead className="py-2.5 px-3">Est. Remaining Messages</TableHead>
+                <TableHead className="py-2.5 px-3">Status</TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-sans">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {suppliers.map((sup) => {
                 const estMsgs = Math.round(sup.balance / sup.costPerSms);
                 return (
-                  <tr key={sup.id} className="hover:bg-slate-50">
-                    <td className="py-2.5 px-3 font-sans">
+                  <TableRow key={sup.id} className="hover:bg-slate-50">
+                    <TableCell className="py-2.5 px-3 font-sans">
                       <Link href={`/suppliers/${sup.id}`} className="font-bold text-blue-600 hover:underline">
                         {sup.name}
                       </Link>
                       <span className="block text-[10px] text-slate-400 font-mono">{sup.id}</span>
-                    </td>
-                    <td className="py-2.5 px-3">{sup.protocol}</td>
-                    <td className="py-2.5 px-3 font-bold text-slate-900 text-xs">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">{sup.protocol}</TableCell>
+                    <TableCell className="py-2.5 px-3 font-bold text-slate-900 text-xs">
                       {formatCurrency(sup.balance, sup.currency)}
-                    </td>
-                    <td className="py-2.5 px-3">${sup.costPerSms.toFixed(4)}</td>
-                    <td className="py-2.5 px-3 text-emerald-700 font-bold">{formatNumber(estMsgs)} msgs</td>
-                    <td className="py-2.5 px-3">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">${sup.costPerSms.toFixed(4)}</TableCell>
+                    <TableCell className="py-2.5 px-3 text-emerald-700 font-bold">{formatNumber(estMsgs)} msgs</TableCell>
+                    <TableCell className="py-2.5 px-3">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                           sup.balance > 2000 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
@@ -85,22 +87,22 @@ export default function SupplierBalancePage() {
                       >
                         {sup.balance > 2000 ? "Adequate" : "Low Balance"}
                       </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-sans">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-right font-sans">
                       <Link
                         href={`/suppliers/${sup.id}`}
                         className="px-2 py-1 text-[11px] font-semibold text-blue-600 hover:text-blue-800"
                       >
                         Ledger &rarr;
                       </Link>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

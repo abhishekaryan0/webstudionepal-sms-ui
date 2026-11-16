@@ -6,6 +6,8 @@ import { Server, Cpu, HardDrive, Zap, Radio, CheckCircle2, ShieldCheck } from "l
 import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { StatCard } from "@/components/ui/stat-card";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function SystemHealthPage() {
   const { smppSessions } = useAppData();
@@ -55,34 +57,34 @@ export default function SystemHealthPage() {
         />
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3 font-sans">Daemon / Microservice</th>
-                <th className="py-2.5 px-3">Interface / Port</th>
-                <th className="py-2.5 px-3">State</th>
-                <th className="py-2.5 px-3">Throughput / Metric</th>
-                <th className="py-2.5 px-3">Resource Load</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3 font-sans">Daemon / Microservice</TableHead>
+                <TableHead className="py-2.5 px-3">Interface / Port</TableHead>
+                <TableHead className="py-2.5 px-3">State</TableHead>
+                <TableHead className="py-2.5 px-3">Throughput / Metric</TableHead>
+                <TableHead className="py-2.5 px-3">Resource Load</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {services.map((svc) => (
-                <tr key={svc.name} className="hover:bg-slate-50">
-                  <td className="py-2.5 px-3 font-sans font-semibold text-slate-800">{svc.name}</td>
-                  <td className="py-2.5 px-3 text-blue-600 font-bold">{svc.port}</td>
-                  <td className="py-2.5 px-3">
+                <TableRow key={svc.name} className="hover:bg-slate-50">
+                  <TableCell className="py-2.5 px-3 font-sans font-semibold text-slate-800">{svc.name}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-blue-600 font-bold">{svc.port}</TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <StatusBadge status={svc.status} />
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-700">{svc.metric}</td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900">{svc.load}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">{svc.metric}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-900">{svc.load}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

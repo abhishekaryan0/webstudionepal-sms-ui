@@ -7,6 +7,8 @@ import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Modal } from "@/components/ui/modal";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export default function RoutingRulesPage() {
   const { routingRules, suppliers } = useAppData();
@@ -28,17 +30,16 @@ export default function RoutingRulesPage() {
           </p>
         </div>
 
-        <Link
-          href="/routing"
-          className="px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-md hover:bg-blue-700 shadow-sm"
-        >
-          Routing Console
-        </Link>
+        <Button asChild size="sm">
+          <Link href="/routing">
+            Routing Console
+          </Link>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {routingRules.map((rule) => (
-          <div key={rule.id} className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3 font-mono text-xs">
+          <Card key={rule.id} className="p-4 space-y-3 font-mono text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div>
                 <span className="font-bold text-slate-900 text-sm font-sans block">{rule.name}</span>
@@ -65,7 +66,7 @@ export default function RoutingRulesPage() {
                 <span className="text-emerald-700 font-bold">Priority {rule.priority}</span>
               </div>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

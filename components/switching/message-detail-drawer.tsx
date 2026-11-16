@@ -22,6 +22,9 @@ import { SmsMessage } from "@/types";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface MessageDetailDrawerProps {
   message: SmsMessage | null;
@@ -68,55 +71,40 @@ export function MessageDetailDrawer({ message, onClose }: MessageDetailDrawerPro
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <Button
               onClick={() => copyToClipboard(message.internalMessageId, "Internal ID")}
-              className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              variant="ghost"
+              size="icon-sm"
+              className="text-slate-400 hover:bg-slate-800 hover:text-white"
               title="Copy ID"
             >
               <Copy className="w-4 h-4" />
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={onClose}
-              className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              variant="ghost"
+              size="icon-sm"
+              className="text-slate-400 hover:bg-slate-800 hover:text-white"
             >
               <X className="w-5 h-5" />
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Tab Controls */}
-        <div className="flex items-center gap-1 px-5 border-b border-slate-200 bg-slate-50 text-xs font-semibold">
-          <button
-            onClick={() => setActiveTab("lifecycle")}
-            className={`py-2.5 px-3 border-b-2 font-medium transition ${
-              activeTab === "lifecycle"
-                ? "border-blue-600 text-blue-600 font-bold"
-                : "border-transparent text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Switching Lifecycle & Timeline
-          </button>
-          <button
-            onClick={() => setActiveTab("technical")}
-            className={`py-2.5 px-3 border-b-2 font-medium transition ${
-              activeTab === "technical"
-                ? "border-blue-600 text-blue-600 font-bold"
-                : "border-transparent text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Connection & Routing Details
-          </button>
-          <button
-            onClick={() => setActiveTab("payloads")}
-            className={`py-2.5 px-3 border-b-2 font-medium transition ${
-              activeTab === "payloads"
-                ? "border-blue-600 text-blue-600 font-bold"
-                : "border-transparent text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Raw Headers & Payloads
-          </button>
-        </div>
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
+          <TabsList variant="line" className="px-5 bg-slate-50">
+            <TabsTrigger value="lifecycle" className="py-2.5 px-3">
+              Switching Lifecycle & Timeline
+            </TabsTrigger>
+            <TabsTrigger value="technical" className="py-2.5 px-3">
+              Connection & Routing Details
+            </TabsTrigger>
+            <TabsTrigger value="payloads" className="py-2.5 px-3">
+              Raw Headers & Payloads
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {/* Body content */}
         <div className="flex-1 overflow-y-auto navy-scroll p-5 space-y-5 text-xs">
@@ -230,7 +218,7 @@ export function MessageDetailDrawer({ message, onClose }: MessageDetailDrawerPro
           {activeTab === "technical" && (
             <div className="space-y-4 font-mono">
               {/* Ingress Details */}
-              <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-2">
+              <Card className="p-3.5 space-y-2">
                 <h5 className="font-bold text-slate-800 text-xs uppercase tracking-wider text-blue-600">
                   Customer & Ingress Channel
                 </h5>
@@ -242,10 +230,10 @@ export function MessageDetailDrawer({ message, onClose }: MessageDetailDrawerPro
                   <div><span className="text-slate-400">Client Message Ref:</span> {message.customerMessageRef}</div>
                   <div><span className="text-slate-400">Rate Billed:</span> {formatCurrency(message.sellingPrice)}</div>
                 </div>
-              </div>
+              </Card>
 
               {/* Upstream & Egress */}
-              <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-2">
+              <Card className="p-3.5 space-y-2">
                 <h5 className="font-bold text-slate-800 text-xs uppercase tracking-wider text-emerald-600">
                   Upstream Carrier Termination
                 </h5>
@@ -257,10 +245,10 @@ export function MessageDetailDrawer({ message, onClose }: MessageDetailDrawerPro
                   <div><span className="text-slate-400">Route Applied:</span> {message.routeName}</div>
                   <div><span className="text-slate-400">Supplier Cost:</span> {formatCurrency(message.cost)}</div>
                 </div>
-              </div>
+              </Card>
 
               {/* Financial Margin */}
-              <div className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-2">
+              <Card className="p-3.5 space-y-2">
                 <h5 className="font-bold text-slate-800 text-xs uppercase tracking-wider text-purple-600">
                   Commercial Margin Calculation
                 </h5>
@@ -276,7 +264,7 @@ export function MessageDetailDrawer({ message, onClose }: MessageDetailDrawerPro
                   <span className="text-emerald-700">Gross Margin Profit:</span>
                   <span className="text-emerald-700">{formatCurrency(message.sellingPrice - message.cost)} ({(((message.sellingPrice - message.cost) / message.sellingPrice) * 100).toFixed(1)}%)</span>
                 </div>
-              </div>
+              </Card>
             </div>
           )}
 
@@ -354,12 +342,12 @@ export function MessageDetailDrawer({ message, onClose }: MessageDetailDrawerPro
           <span className="text-xs text-slate-500 font-mono">
             Status: <strong className="text-slate-800">{message.deliveryStatus}</strong>
           </span>
-          <button
+          <Button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold bg-slate-800 text-white rounded-md hover:bg-slate-700 transition"
+            variant="dark" size="sm"
           >
             Close Drawer
-          </button>
+          </Button>
         </div>
       </div>
     </div>
