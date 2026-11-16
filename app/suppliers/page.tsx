@@ -23,6 +23,11 @@ import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { toast } from "sonner";
 import { Supplier } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function SuppliersPage() {
   const { suppliers, addSupplier, testSupplierConnection } = useAppData();
@@ -131,13 +136,13 @@ export default function SuppliersPage() {
           </p>
         </div>
 
-        <button
+        <Button
           onClick={() => setIsAddModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-md hover:bg-blue-700 transition shadow-sm self-start sm:self-auto"
+          size="sm" className="self-start sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Add Upstream Supplier</span>
-        </button>
+        </Button>
       </div>
 
       {/* KPI Cards */}
@@ -173,56 +178,57 @@ export default function SuppliersPage() {
       </div>
 
       {/* Filter and Search */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
+      <Card className="p-3 flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
         <div className="relative w-full md:w-80 font-mono">
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-          <input
+          <Input
             type="text"
             placeholder="Search supplier, country, ID..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-md focus:ring-1 focus:ring-blue-500 text-xs"
+            className="w-full pl-8 pr-3"
           />
         </div>
 
         <div className="flex items-center gap-2 font-mono">
           <span className="text-slate-500 text-[11px]">Protocol:</span>
-          <select
-            value={protocolFilter}
-            onChange={(e) => setProtocolFilter(e.target.value)}
-            className="py-1 px-2 border border-slate-200 rounded-md text-xs focus:ring-1 focus:ring-blue-500"
-          >
-            <option value="ALL">All Protocols</option>
-            <option value="HTTP">HTTP API Providers</option>
-            <option value="SMPP">SMPP Server Links</option>
-          </select>
+          <Select value={protocolFilter} onValueChange={(v) => setProtocolFilter(v)}>
+            <SelectTrigger className="h-7 w-auto min-w-[130px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Protocols</SelectItem>
+              <SelectItem value="HTTP">HTTP API Providers</SelectItem>
+              <SelectItem value="SMPP">SMPP Server Links</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-      </div>
+      </Card>
 
       {/* Suppliers Table */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3 font-sans">Supplier Name & ID</th>
-                <th className="py-2.5 px-3">Country</th>
-                <th className="py-2.5 px-3">Protocol</th>
-                <th className="py-2.5 px-3">Endpoint</th>
-                <th className="py-2.5 px-3">Link Status</th>
-                <th className="py-2.5 px-3">Latency</th>
-                <th className="py-2.5 px-3">Live TPS</th>
-                <th className="py-2.5 px-3">Daily SMS</th>
-                <th className="py-2.5 px-3">Delivery Rate</th>
-                <th className="py-2.5 px-3">Prepaid Balance</th>
-                <th className="py-2.5 px-3">Cost / SMS</th>
-                <th className="py-2.5 px-3 text-right font-sans">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3 font-sans">Supplier Name & ID</TableHead>
+                <TableHead className="py-2.5 px-3">Country</TableHead>
+                <TableHead className="py-2.5 px-3">Protocol</TableHead>
+                <TableHead className="py-2.5 px-3">Endpoint</TableHead>
+                <TableHead className="py-2.5 px-3">Link Status</TableHead>
+                <TableHead className="py-2.5 px-3">Latency</TableHead>
+                <TableHead className="py-2.5 px-3">Live TPS</TableHead>
+                <TableHead className="py-2.5 px-3">Daily SMS</TableHead>
+                <TableHead className="py-2.5 px-3">Delivery Rate</TableHead>
+                <TableHead className="py-2.5 px-3">Prepaid Balance</TableHead>
+                <TableHead className="py-2.5 px-3">Cost / SMS</TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-sans">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {filteredSuppliers.map((sup) => (
-                <tr key={sup.id} className="hover:bg-slate-50/80 transition">
-                  <td className="py-2.5 px-3 font-sans">
+                <TableRow key={sup.id} className="hover:bg-slate-50/80 transition">
+                  <TableCell className="py-2.5 px-3 font-sans">
                     <Link
                       href={`/suppliers/${sup.id}`}
                       className="font-bold text-blue-600 hover:underline block"
@@ -230,9 +236,9 @@ export default function SuppliersPage() {
                       {sup.name}
                     </Link>
                     <span className="text-[10px] text-slate-400 font-mono">{sup.id}</span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-700">{sup.country}</td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">{sup.country}</TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <span
                       className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                         sup.protocol === "HTTP"
@@ -242,50 +248,49 @@ export default function SuppliersPage() {
                     >
                       {sup.protocol}
                     </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-600 max-w-[170px] truncate" title={sup.endpoint}>
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-600 max-w-[170px] truncate" title={sup.endpoint}>
                     {sup.endpoint}
-                  </td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <StatusBadge status={sup.connectionStatus} />
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-800 font-bold">{sup.latencyMs}ms</td>
-                  <td className="py-2.5 px-3 text-slate-900 font-bold">{sup.currentTps} TPS</td>
-                  <td className="py-2.5 px-3 text-slate-700">{formatNumber(sup.dailyTraffic)}</td>
-                  <td className="py-2.5 px-3 text-emerald-600 font-bold">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-800 font-bold">{sup.latencyMs}ms</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-900 font-bold">{sup.currentTps} TPS</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">{formatNumber(sup.dailyTraffic)}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-emerald-600 font-bold">
                     {sup.deliverySuccessRate.toFixed(1)}%
-                  </td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-900">
                     {formatCurrency(sup.balance, sup.currency)}
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-700 font-semibold">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700 font-semibold">
                     ${sup.costPerSms.toFixed(4)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-sans">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right font-sans">
                     <div className="flex items-center justify-end gap-1.5">
-                      <button
+                      <Button
                         onClick={() => handlePing(sup.id, sup.name)}
                         disabled={pingingId === sup.id}
-                        className="px-2 py-1 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition flex items-center gap-1 disabled:opacity-50"
+                        variant="secondary" size="xs" className="text-[10px]"
                         title="Ping Upstream Heartbeat"
                       >
                         <RotateCw className={`w-3 h-3 ${pingingId === sup.id ? "animate-spin" : ""}`} />
                         <span>Ping</span>
-                      </button>
-                      <Link
-                        href={`/suppliers/${sup.id}`}
-                        className="px-2 py-1 text-[10px] font-semibold text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
-                      >
-                        Manage
-                      </Link>
+                      </Button>
+                      <Button asChild variant="ghost-primary" size="xs" className="text-[10px]">
+                        <Link href={`/suppliers/${sup.id}`}>
+                          Manage
+                        </Link>
+                      </Button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* Add Supplier Modal */}
       <Modal
@@ -299,23 +304,23 @@ export default function SuppliersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Supplier Name *</label>
-              <input
+              <Input
                 type="text"
                 placeholder="e.g. Nepal Telecom Direct"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
                 required
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Country / Region</label>
-              <input
+              <Input
                 type="text"
                 placeholder="e.g. Nepal"
                 value={formData.country}
                 onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
           </div>
@@ -323,48 +328,50 @@ export default function SuppliersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Protocol</label>
-              <select
-                value={formData.protocol}
-                onChange={(e) => setFormData({ ...formData, protocol: e.target.value as any })}
-                className="w-full p-2 border border-slate-200 rounded-md"
-              >
-                <option value="HTTP">HTTP REST API</option>
-                <option value="SMPP">SMPP Server Client</option>
-              </select>
+              <Select value={formData.protocol} onValueChange={(v) => setFormData({ ...formData, protocol: v as any })}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="HTTP">HTTP REST API</SelectItem>
+                  <SelectItem value="SMPP">SMPP Server Client</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Auth Type</label>
-              <select
-                value={formData.authType}
-                onChange={(e) => setFormData({ ...formData, authType: e.target.value as any })}
-                className="w-full p-2 border border-slate-200 rounded-md"
-              >
-                <option value="ApiKey">API Key Header</option>
-                <option value="Bearer">Bearer JWT</option>
-                <option value="Basic">Basic Auth</option>
-                <option value="SMPP_Credentials">SMPP Bind Auth</option>
-              </select>
+              <Select value={formData.authType} onValueChange={(v) => setFormData({ ...formData, authType: v as any })}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ApiKey">API Key Header</SelectItem>
+                  <SelectItem value="Bearer">Bearer JWT</SelectItem>
+                  <SelectItem value="Basic">Basic Auth</SelectItem>
+                  <SelectItem value="SMPP_Credentials">SMPP Bind Auth</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Cost Per SMS ($)</label>
-              <input
+              <Input
                 type="number"
                 step="0.0001"
                 value={formData.costPerSms}
                 onChange={(e) => setFormData({ ...formData, costPerSms: Number(e.target.value) })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
           </div>
 
           <div className="font-mono">
             <label className="block text-slate-600 font-semibold mb-1">API Endpoint / Send URL *</label>
-            <input
+            <Input
               type="text"
               placeholder="https://api.nepalsms.net/v2/sms/bulk"
               value={formData.endpoint}
               onChange={(e) => setFormData({ ...formData, endpoint: e.target.value })}
-              className="w-full p-2 border border-slate-200 rounded-md"
+              className="w-full"
               required
             />
           </div>
@@ -372,22 +379,22 @@ export default function SuppliersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Auth Username</label>
-              <input
+              <Input
                 type="text"
                 placeholder="salesboostify_gw"
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Auth Secret / API Key</label>
-              <input
+              <Input
                 type="password"
                 placeholder="••••••••••••"
                 value={formData.apiKey}
                 onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
           </div>
@@ -395,47 +402,46 @@ export default function SuppliersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">TPS Limit</label>
-              <input
+              <Input
                 type="number"
                 value={formData.tpsLimit}
                 onChange={(e) => setFormData({ ...formData, tpsLimit: Number(e.target.value) })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Timeout (ms)</label>
-              <input
+              <Input
                 type="number"
                 value={formData.timeoutMs}
                 onChange={(e) => setFormData({ ...formData, timeoutMs: Number(e.target.value) })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Max Retries</label>
-              <input
+              <Input
                 type="number"
                 value={formData.retryCount}
                 onChange={(e) => setFormData({ ...formData, retryCount: Number(e.target.value) })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
           </div>
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setIsAddModalOpen(false)}
-              className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-md font-semibold"
+              variant="ghost"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 shadow-sm"
             >
               Save Supplier Link
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

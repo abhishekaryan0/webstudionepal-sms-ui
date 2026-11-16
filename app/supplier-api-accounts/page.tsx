@@ -6,6 +6,7 @@ import { KeyRound, Globe, Copy, CheckCircle2 } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "sonner";
+import { Card } from "@/components/ui/card";
 
 export default function SupplierApiAccountsPage() {
   const { suppliers } = useAppData();
@@ -24,7 +25,7 @@ export default function SupplierApiAccountsPage() {
 
       <div className="space-y-4">
         {httpSuppliers.map((sup) => (
-          <div key={sup.id} className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3 font-mono text-xs">
+          <Card key={sup.id} className="p-4 space-y-3 font-mono text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-900 text-sm font-sans">{sup.name}</span>
@@ -58,7 +59,7 @@ export default function SupplierApiAccountsPage() {
                 <span className="text-slate-600">••••••••••••••••••••••••</span>
               </div>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

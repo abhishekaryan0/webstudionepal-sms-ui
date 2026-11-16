@@ -6,6 +6,9 @@ import { UserCog, Plus, Shield, CheckCircle2 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 interface AdminUser {
   id: string;
@@ -63,43 +66,43 @@ export default function AdminUsersPage() {
           </p>
         </div>
 
-        <button
+        <Button
           onClick={() => toast.info("Admin invitation workflow")}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-md hover:bg-blue-700 shadow-sm"
+          size="sm"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Invite Admin User</span>
-        </button>
+        </Button>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3 font-sans">Full Name</th>
-                <th className="py-2.5 px-3">Email Address</th>
-                <th className="py-2.5 px-3 font-sans">Role Permission</th>
-                <th className="py-2.5 px-3">Last Active</th>
-                <th className="py-2.5 px-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3 font-sans">Full Name</TableHead>
+                <TableHead className="py-2.5 px-3">Email Address</TableHead>
+                <TableHead className="py-2.5 px-3 font-sans">Role Permission</TableHead>
+                <TableHead className="py-2.5 px-3">Last Active</TableHead>
+                <TableHead className="py-2.5 px-3">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {admins.map((admin) => (
-                <tr key={admin.id} className="hover:bg-slate-50">
-                  <td className="py-2.5 px-3 font-sans font-bold text-slate-900">{admin.name}</td>
-                  <td className="py-2.5 px-3 text-blue-600">{admin.email}</td>
-                  <td className="py-2.5 px-3 font-sans font-semibold text-slate-800">{admin.role}</td>
-                  <td className="py-2.5 px-3 text-slate-500">{formatDateTime(admin.lastLogin)}</td>
-                  <td className="py-2.5 px-3">
+                <TableRow key={admin.id} className="hover:bg-slate-50">
+                  <TableCell className="py-2.5 px-3 font-sans font-bold text-slate-900">{admin.name}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-blue-600">{admin.email}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-sans font-semibold text-slate-800">{admin.role}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-500">{formatDateTime(admin.lastLogin)}</TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <StatusBadge status={admin.status} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

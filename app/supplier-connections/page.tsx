@@ -6,6 +6,8 @@ import { Network, Server, Globe, RotateCw, CheckCircle2 } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export default function SupplierConnectionsPage() {
   const { suppliers, testSupplierConnection } = useAppData();
@@ -34,7 +36,7 @@ export default function SupplierConnectionsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {suppliers.map((sup) => (
-          <div key={sup.id} className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3 font-mono text-xs">
+          <Card key={sup.id} className="p-4 space-y-3 font-mono text-xs">
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-900 text-sm font-sans">{sup.name}</span>
               <StatusBadge status={sup.connectionStatus} />
@@ -60,13 +62,13 @@ export default function SupplierConnectionsPage() {
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <button
+              <Button
                 onClick={() => handleTest(sup.id, sup.name)}
-                className="px-2.5 py-1 text-[11px] bg-slate-900 text-white rounded hover:bg-slate-800 flex items-center gap-1.5"
+                variant="dark" size="xs"
               >
                 <RotateCw className="w-3 h-3" />
                 <span>Test Ping</span>
-              </button>
+              </Button>
               <Link
                 href={`/suppliers/${sup.id}`}
                 className="text-xs text-blue-600 font-sans font-semibold hover:underline"
@@ -74,7 +76,7 @@ export default function SupplierConnectionsPage() {
                 Configure &rarr;
               </Link>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

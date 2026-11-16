@@ -16,6 +16,11 @@ import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { StatCard } from "@/components/ui/stat-card";
 import { formatNumber, formatDateTime } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function DlrPage() {
   const { dlrRecords } = useAppData();
@@ -60,12 +65,11 @@ export default function DlrPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/dlr-callbacks"
-            className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 text-slate-700 rounded-md hover:bg-slate-50 shadow-xs"
-          >
-            Callback Queues
-          </Link>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/dlr-callbacks">
+              Callback Queues
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -116,78 +120,79 @@ export default function DlrPage() {
       </div>
 
       {/* Search and Table */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="p-3 border-b border-slate-200 flex flex-col md:flex-row items-center justify-between gap-3">
           <div className="relative w-full md:w-80 font-mono">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-            <input
+            <Input
               type="text"
               placeholder="Search by MsgID (SB-xxx / NP-xxx), MSISDN..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-md text-xs font-mono focus:ring-1 focus:ring-blue-500"
+              className="w-full pl-8 pr-3 font-mono"
             />
           </div>
 
           <div className="flex items-center gap-2 font-mono text-xs">
             <span className="text-slate-500 text-[11px]">Normalized Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="py-1 px-2 border border-slate-200 rounded-md text-xs"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="DELIVRD">DELIVRD</option>
-              <option value="UNDELIV">UNDELIV</option>
-              <option value="PENDING">PENDING</option>
-            </select>
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v)}>
+              <SelectTrigger className="h-7 w-auto min-w-[130px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value="DELIVRD">DELIVRD</SelectItem>
+                <SelectItem value="UNDELIV">UNDELIV</SelectItem>
+                <SelectItem value="PENDING">PENDING</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3">Internal Message ID</th>
-                <th className="py-2.5 px-3">Supplier Msg ID</th>
-                <th className="py-2.5 px-3 font-sans">Customer</th>
-                <th className="py-2.5 px-3">Upstream Supplier</th>
-                <th className="py-2.5 px-3">Destination</th>
-                <th className="py-2.5 px-3">Supplier Raw DLR</th>
-                <th className="py-2.5 px-3">Normalized DLR</th>
-                <th className="py-2.5 px-3">Customer Notification</th>
-                <th className="py-2.5 px-3">DLR Received Time</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3">Internal Message ID</TableHead>
+                <TableHead className="py-2.5 px-3">Supplier Msg ID</TableHead>
+                <TableHead className="py-2.5 px-3 font-sans">Customer</TableHead>
+                <TableHead className="py-2.5 px-3">Upstream Supplier</TableHead>
+                <TableHead className="py-2.5 px-3">Destination</TableHead>
+                <TableHead className="py-2.5 px-3">Supplier Raw DLR</TableHead>
+                <TableHead className="py-2.5 px-3">Normalized DLR</TableHead>
+                <TableHead className="py-2.5 px-3">Customer Notification</TableHead>
+                <TableHead className="py-2.5 px-3">DLR Received Time</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {filteredDlr.map((d) => (
-                <tr key={d.id} className="hover:bg-slate-50">
-                  <td className="py-2.5 px-3 font-bold text-blue-600">
+                <TableRow key={d.id} className="hover:bg-slate-50">
+                  <TableCell className="py-2.5 px-3 font-bold text-blue-600">
                     <Link href={`/message-mapping?q=${d.internalMessageId}`} className="hover:underline">
                       {d.internalMessageId}
                     </Link>
-                  </td>
-                  <td className="py-2.5 px-3 font-bold text-slate-800">{d.supplierMessageId}</td>
-                  <td className="py-2.5 px-3 font-sans font-semibold text-slate-800">{d.customerName}</td>
-                  <td className="py-2.5 px-3 text-slate-700">{d.supplierName}</td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900">{d.destination}</td>
-                  <td className="py-2.5 px-3 text-slate-600 font-semibold">{d.supplierStatus}</td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-800">{d.supplierMessageId}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-sans font-semibold text-slate-800">{d.customerName}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">{d.supplierName}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-900">{d.destination}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-600 font-semibold">{d.supplierStatus}</TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <StatusBadge status={d.normalizedStatus} />
-                  </td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <span className="text-emerald-700 font-bold block">{d.customerNotificationStatus}</span>
                     <span className="text-[10px] text-slate-400 block">{d.customerNotificationType}</span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-500">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-500">
                     {formatDateTime(d.dlrReceivedTime)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -12,15 +12,54 @@ import {
   ShieldCheck,
   Radio,
   Activity,
-  Globe,
   AlertCircle,
   Loader2,
+  ArrowRight,
+  Route,
+  Zap,
+  CheckCircle2,
+  Gauge,
+  Server,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Card } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { setSession } from "@/lib/auth";
 
 function generateCaptcha(): string {
   return Math.floor(10000 + Math.random() * 90000).toString();
 }
+
+const LIVE_METRICS = [
+  { label: "Throughput", value: "576", unit: "msg/s", icon: Zap, tone: "text-blue-400" },
+  { label: "Delivery rate", value: "99.1", unit: "%", icon: CheckCircle2, tone: "text-emerald-400" },
+  { label: "SMPP binds", value: "7", unit: "active", icon: Radio, tone: "text-cyan-400" },
+  { label: "Gateway latency", value: "38", unit: "ms", icon: Gauge, tone: "text-amber-400" },
+];
+
+const FEATURES = [
+  {
+    icon: Route,
+    title: "Smart routing & failover",
+    text: "Least-cost, priority and prefix rules with automatic supplier failover.",
+    tone: "text-blue-400",
+  },
+  {
+    icon: Activity,
+    title: "Live delivery visibility",
+    text: "Track every message from SMPP/HTTP ingress to the final carrier DLR.",
+    tone: "text-emerald-400",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Built-in protection",
+    text: "IP whitelisting, fraud monitoring and a full admin audit trail.",
+    tone: "text-indigo-400",
+  },
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,7 +73,7 @@ export default function LoginPage() {
   const [captchaInput, setCaptchaInput] = useState("");
 
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<null | "login" | "skip">(null);
 
   useEffect(() => {
     // Random code must be generated client-side only, after mount, so the
@@ -48,210 +87,228 @@ export default function LoginPage() {
     setCaptchaInput("");
   }
 
+  function enterConsole() {
+    setSession();
+    router.replace("/");
+    router.refresh();
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
 
     if (!email.trim() || !password.trim()) {
-      setError("Email and password are required.");
+      setError("Enter your email address and password.");
       return;
     }
-
     if (!/^\S+@\S+\.\S+$/.test(email)) {
-      setError("Enter a valid email address.");
+      setError("That doesn't look like a valid email address.");
       return;
     }
-
     if (captchaInput.trim() !== captchaCode) {
-      setError("Security code does not match. Try again.");
+      setError("The security code didn't match. We've generated a new one.");
       refreshCaptcha();
       return;
     }
 
-    setLoading(true);
+    setLoading("login");
     setTimeout(() => {
-      setLoading(false);
-      sessionStorage.setItem("sb_auth", "1");
-      toast.success("Signed in successfully", {
-        description: "Welcome back to the Switching Console.",
-      });
-      router.push("/");
-    }, 700);
+      toast.success("Signed in", { description: "Welcome back to the Switching Console." });
+      enterConsole();
+    }, 600);
   }
 
+  function handleSkip() {
+    setLoading("skip");
+    enterConsole();
+  }
+
+  const busy = loading !== null;
+
   return (
-    <div className="min-h-screen flex bg-navy-950 relative overflow-hidden">
-      {/* Decorative background grid */}
+    <div className="relative flex h-dvh overflow-hidden bg-navy-950">
+      {/* Background */}
       <div
-        className="absolute inset-0 opacity-[0.07]"
+        className="pointer-events-none absolute inset-0 opacity-[0.06]"
         style={{
           backgroundImage:
             "linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)",
           backgroundSize: "36px 36px",
         }}
       />
-      <div className="absolute -top-32 -left-32 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl" />
-      <div className="absolute bottom-0 right-0 w-[32rem] h-[32rem] bg-indigo-600/15 rounded-full blur-3xl" />
+      <div className="pointer-events-none absolute -left-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-blue-600/25 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-[-8rem] right-[-6rem] h-[34rem] w-[34rem] rounded-full bg-indigo-600/20 blur-3xl" />
 
-      {/* Left: Brand Panel */}
-      <div className="hidden lg:flex lg:w-1/2 relative z-10 flex-col justify-between p-12 text-slate-200">
-        <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-black tracking-wider text-base shadow-md shadow-blue-500/20">
-            SB
-          </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-white tracking-tight text-base font-sans flex items-center gap-1.5">
-              SALES BOOSTIFY
-              <span className="text-[9px] px-1 py-0.2 rounded bg-blue-500/20 text-blue-300 font-mono font-medium">
-                NOC
-              </span>
-            </span>
-            <span className="text-[10px] text-slate-400 tracking-wide uppercase font-mono">
-              SMS SWITCHING &amp; GATEWAY
-            </span>
-          </div>
-        </div>
+      {/* Left: brand & product story */}
+      <section className="relative z-10 hidden h-full w-1/2 flex-col justify-between gap-6 px-12 py-8 text-slate-200 lg:flex xl:px-16 xl:py-10">
+        <Brand />
 
-        <div className="max-w-md">
-          <h1 className="text-3xl font-bold text-white tracking-tight leading-tight">
-            Enterprise Wholesale SMS Switching Console
+        <div className="max-w-lg">
+          <span className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 font-mono text-[11px] font-medium text-blue-300">
+            <span className="status-pulse-green h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            All switching nodes operational
+          </span>
+
+          <h1 className="mt-4 text-3xl font-bold leading-[1.1] tracking-tight text-white xl:text-4xl">
+            Route every message.
+            <br />
+            <span className="bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent">
+              See every delivery.
+            </span>
           </h1>
-          <p className="text-sm text-slate-400 mt-3 leading-relaxed">
-            Secure super-admin access to SMPP binds, HTTP ingress, carrier routing and
-            real-time traffic operations.
+          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            The control centre for your wholesale SMS business: manage customer binds, carrier
+            routes, pricing and wallets in one place, all in real time.
           </p>
 
-          <div className="mt-8 space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-md bg-navy-800 border border-navy-700 flex items-center justify-center shrink-0">
-                <Radio className="w-4 h-4 text-blue-400" />
+          {/* Live metrics */}
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            {LIVE_METRICS.map(({ label, value, unit, icon: Icon, tone }) => (
+              <div
+                key={label}
+                className="rounded-lg border border-navy-700/80 bg-navy-900/60 px-3.5 py-3 backdrop-blur-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                    {label}
+                  </span>
+                  <Icon className={`h-3.5 w-3.5 ${tone}`} />
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-1">
+                  <span className="text-xl font-bold text-white">{value}</span>
+                  <span className="font-mono text-[11px] text-slate-500">{unit}</span>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-semibold text-white">Real-time Switching</p>
-                <p className="text-xs text-slate-400">SMPP &amp; HTTP protocol routing at carrier scale</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-md bg-navy-800 border border-navy-700 flex items-center justify-center shrink-0">
-                <Activity className="w-4 h-4 text-emerald-400" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-white">24/7 Network Monitoring</p>
-                <p className="text-xs text-slate-400">Live DLR tracking, failover &amp; health checks</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-md bg-navy-800 border border-navy-700 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-4 h-4 text-indigo-400" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-white">Bank-grade Security</p>
-                <p className="text-xs text-slate-400">IP whitelisting, audit logs &amp; fraud monitoring</p>
-              </div>
-            </div>
+            ))}
           </div>
+
+          {/* Features */}
+          {/* Hidden on short screens so the page always fits in one viewport */}
+          <ul className="mt-6 space-y-3 [@media(max-height:760px)]:hidden">
+            {FEATURES.map(({ icon: Icon, title, text, tone }) => (
+              <li key={title} className="flex items-start gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-navy-700 bg-navy-800">
+                  <Icon className={`h-4 w-4 ${tone}`} />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-white">{title}</p>
+                  <p className="text-xs leading-relaxed text-slate-400">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="flex items-center gap-6 text-[11px] font-mono text-slate-400 border-t border-navy-800 pt-5">
+        <div className="flex items-center gap-5 border-t border-navy-800 pt-4 font-mono text-[11px] text-slate-500">
           <span className="flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5 text-blue-400" /> 40+ Carrier Routes
+            <Server className="h-3.5 w-3.5 text-blue-400" /> SMPP v3.4 · Port 2775
           </span>
-          <span>2.3M+ SMS/day</span>
-          <span className="text-emerald-400">99.9% Uptime</span>
+          <span>HTTPS REST API</span>
+          <span className="text-emerald-400">99.9% uptime SLA</span>
         </div>
-      </div>
+      </section>
 
-      {/* Right: Login Form */}
-      <div className="flex-1 flex items-center justify-center relative z-10 p-6">
-        <div className="w-full max-w-sm">
-          {/* Mobile brand mark */}
-          <div className="flex lg:hidden items-center gap-2.5 mb-8 justify-center">
-            <div className="w-9 h-9 rounded bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-black text-sm">
-              SB
-            </div>
-            <span className="font-bold text-white tracking-tight text-base font-sans">
-              SALES BOOSTIFY
-            </span>
+      {/* Right: sign-in */}
+      {/* overflow-y-auto is only a safety net for very short windows (e.g. phone landscape) */}
+      <section className="relative z-10 flex h-full flex-1 overflow-y-auto p-6">
+        <div className="m-auto w-full max-w-[400px]">
+          <div className="mb-6 flex justify-center lg:hidden">
+            <Brand />
           </div>
 
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-200/50 p-7 sm:p-8">
-            <div className="mb-6">
-              <h2 className="text-xl font-bold text-slate-900 tracking-tight">Welcome back</h2>
-              <p className="text-xs text-slate-500 mt-1 font-mono">
-                Sign in to the Switching Console
+          <Card className="rounded-xl border-slate-200/60 p-6 shadow-2xl shadow-black/30 sm:p-7">
+            <div className="mb-5">
+              <h2 className="text-xl font-bold tracking-tight text-slate-900">Sign in to your console</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Use your administrator credentials to manage traffic, routes and billing.
               </p>
             </div>
 
             {error && (
-              <div className="mb-4 flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium rounded-md px-3 py-2.5">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-700"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Email */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Email Address
-                </label>
+            <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Work email</Label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
+                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    id="email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@salesboostify.com"
+                    placeholder="you@company.com"
                     autoComplete="email"
-                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition placeholder:text-slate-400"
+                    autoFocus
+                    className="h-10 pl-9 text-sm"
                   />
                 </div>
               </div>
 
-              {/* Password */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Password
-                </label>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Password</Label>
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto p-0 text-[11px] font-medium"
+                    onClick={() =>
+                      toast.info("Password reset", {
+                        description: "Contact your NOC administrator to reset your password.",
+                      })
+                    }
+                  >
+                    Forgot password?
+                  </Button>
+                </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
+                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Input
+                    id="password"
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
                     autoComplete="current-password"
-                    className="w-full pl-9 pr-9 py-2.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition placeholder:text-slate-400"
+                    className="h-10 pl-9 pr-10 text-sm"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon-xs"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    tabIndex={-1}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:bg-transparent"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    {showPassword ? <EyeOff /> : <Eye />}
+                  </Button>
                 </div>
               </div>
 
-              {/* Captcha */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Security Check
-                </label>
+              <div className="space-y-1.5">
+                <Label htmlFor="captcha">Security check</Label>
                 <div className="flex items-stretch gap-2">
-                  <input
+                  <Input
+                    id="captcha"
                     type="text"
                     inputMode="numeric"
                     value={captchaInput}
                     onChange={(e) => setCaptchaInput(e.target.value.replace(/\D/g, ""))}
-                    placeholder="Enter code"
+                    placeholder="Type the code"
                     maxLength={5}
-                    className="flex-1 min-w-0 px-3 py-2.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition placeholder:text-slate-400 tracking-widest font-mono"
+                    className="h-10 min-w-0 flex-1 font-mono text-sm tracking-widest"
                   />
-
-                  {/* Captcha number display (right side) */}
-                  <div className="relative shrink-0 w-[108px] rounded-md border border-slate-200 bg-slate-100 overflow-hidden select-none">
+                  <div
+                    aria-label={`Security code ${captchaCode.split("").join(" ")}`}
+                    className="relative w-[104px] shrink-0 select-none overflow-hidden rounded-md border border-slate-200 bg-slate-100"
+                  >
                     <div
                       className="absolute inset-0 opacity-40"
                       style={{
@@ -259,7 +316,7 @@ export default function LoginPage() {
                           "repeating-linear-gradient(115deg, rgba(100,116,139,0.5) 0px, rgba(100,116,139,0.5) 1px, transparent 1px, transparent 6px)",
                       }}
                     />
-                    <div className="relative h-full flex items-center justify-center font-mono font-bold text-base tracking-[0.2em] text-slate-700">
+                    <div className="relative flex h-full items-center justify-center font-mono text-base font-bold tracking-[0.2em]">
                       {captchaCode.split("").map((digit, i) => (
                         <span
                           key={i}
@@ -274,69 +331,85 @@ export default function LoginPage() {
                       ))}
                     </div>
                   </div>
-
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="icon"
                     onClick={refreshCaptcha}
-                    title="Generate new code"
-                    className="shrink-0 w-10 flex items-center justify-center border border-slate-200 rounded-md text-slate-500 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50 transition"
+                    aria-label="Generate a new code"
+                    title="Generate a new code"
+                    className="h-10 w-10 shrink-0"
                   >
-                    <RefreshCw className="w-4 h-4" />
-                  </button>
+                    <RefreshCw />
+                  </Button>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1.5">
-                  Enter the digits shown on the right to verify you&apos;re human.
-                </p>
               </div>
 
-              {/* Remember / Forgot */}
-              <div className="flex items-center justify-between text-xs">
-                <label className="flex items-center gap-2 text-slate-600 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(e) => setRemember(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500/30"
-                  />
-                  Remember me
-                </label>
-                <button
-                  type="button"
-                  onClick={() => toast.info("Password reset is not available in this demo environment.")}
-                  className="text-blue-600 hover:text-blue-700 font-medium"
-                >
-                  Forgot password?
-                </button>
-              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
+                <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+                Keep me signed in for 7 days
+              </label>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className={cn(
-                  "w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold text-white rounded-md transition shadow-sm",
-                  loading ? "bg-blue-500 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
-                )}
-              >
-                {loading ? (
+              <Button type="submit" size="lg" disabled={busy} className="h-10 w-full">
+                {loading === "login" ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Signing in...
+                    <Loader2 className="animate-spin" /> Signing in…
                   </>
                 ) : (
-                  "Sign In"
+                  <>
+                    Sign in <ArrowRight />
+                  </>
                 )}
-              </button>
+              </Button>
             </form>
 
-            <p className="text-[11px] text-slate-400 text-center mt-6 font-mono">
-              Demo environment &bull; any email/password works &mdash; just solve the security check
-            </p>
-          </div>
+            <div className="my-4 flex items-center gap-3">
+              <Separator className="flex-1" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">or</span>
+              <Separator className="flex-1" />
+            </div>
 
-          <p className="text-center text-[11px] text-slate-500 mt-6 font-mono">
-            &copy; {new Date().getFullYear()} Sales Boostify. All rights reserved.
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              disabled={busy}
+              onClick={handleSkip}
+              className="h-10 w-full"
+            >
+              {loading === "skip" ?<Loader2 className="animate-spin" /> : null}
+              Skip &amp; explore the demo
+            </Button>
+            <p className="mt-2 text-center text-[11px] text-slate-400">
+              No account needed. Browse the console with sample data.
+            </p>
+          </Card>
+
+          <p className="mt-4 text-center font-mono text-[11px] text-slate-500">
+            &copy; {new Date().getFullYear()} Sales Boostify · Protected by IP whitelisting &amp; audit logging
           </p>
         </div>
+      </section>
+    </div>
+  );
+}
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <div className="flex h-10 w-10 items-center justify-center rounded-md bg-gradient-to-br from-blue-500 to-indigo-600 text-base font-black tracking-wider text-white shadow-md shadow-blue-500/30">
+        SB
+      </div>
+      <div className="flex flex-col">
+        <span className="flex items-center gap-1.5 font-sans text-base font-bold tracking-tight text-white">
+          SALES BOOSTIFY
+          <span className="rounded bg-blue-500/20 px-1 font-mono text-[9px] font-medium text-blue-300">
+            NOC
+          </span>
+        </span>
+        <span className="font-mono text-[10px] uppercase tracking-wide text-slate-400">
+          SMS Switching &amp; Gateway
+        </span>
       </div>
     </div>
   );

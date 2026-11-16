@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Bell, Send, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 
 export default function NotificationsPage() {
   const [emailAlerts, setEmailAlerts] = useState(true);
@@ -31,7 +35,7 @@ export default function NotificationsPage() {
         </p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-xs max-w-2xl font-mono text-xs">
+      <Card className="p-5 max-w-2xl font-mono text-xs">
         <form onSubmit={handleSave} className="space-y-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-md">
@@ -39,21 +43,19 @@ export default function NotificationsPage() {
                 <strong className="text-slate-900 block font-sans">Email Incident Alerts</strong>
                 <span className="text-[11px] text-slate-500">Send high priority emails on P1/P2 carrier issues</span>
               </div>
-              <input
-                type="checkbox"
+              <Switch
                 checked={emailAlerts}
-                onChange={(e) => setEmailAlerts(e.target.checked)}
-                className="w-4 h-4 text-blue-600 rounded"
+                onCheckedChange={setEmailAlerts}
               />
             </div>
 
             <div>
               <label className="block text-slate-600 font-semibold mb-1 font-sans">NOC Alert Email Address</label>
-              <input
+              <Input
                 type="email"
                 value={nocEmail}
                 onChange={(e) => setNocEmail(e.target.value)}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
           </div>
@@ -64,42 +66,39 @@ export default function NotificationsPage() {
                 <strong className="text-slate-900 block font-sans">Telegram Bot Real-time Ticker</strong>
                 <span className="text-[11px] text-slate-500">Post instant events into private NOC Telegram ops channel</span>
               </div>
-              <input
-                type="checkbox"
+              <Switch
                 checked={telegramAlerts}
-                onChange={(e) => setTelegramAlerts(e.target.checked)}
-                className="w-4 h-4 text-blue-600 rounded"
+                onCheckedChange={setTelegramAlerts}
               />
             </div>
 
             <div>
               <label className="block text-slate-600 font-semibold mb-1 font-sans">Telegram Bot Channel ID</label>
-              <input
+              <Input
                 type="text"
                 value={telegramChatId}
                 onChange={(e) => setTelegramChatId(e.target.value)}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
           </div>
 
           <div className="pt-3 flex items-center justify-between font-sans">
-            <button
+            <Button
               type="button"
               onClick={handleTestAlert}
-              className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold"
+              variant="secondary" size="sm"
             >
               Send Test NOC Ping
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded text-xs font-semibold hover:bg-blue-700 shadow-sm"
             >
               Save Alert Channels
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }

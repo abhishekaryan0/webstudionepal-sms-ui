@@ -4,6 +4,11 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Settings, CheckCircle2, RotateCw } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 
 export default function SettingsPage() {
   const [platformName, setPlatformName] = useState("Sales Boostify");
@@ -28,49 +33,50 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-xs max-w-2xl font-mono text-xs">
+      <Card className="p-5 max-w-2xl font-mono text-xs">
         <form onSubmit={handleSave} className="space-y-4">
           <div>
             <label className="block text-slate-600 font-semibold mb-1 font-sans">Platform Brand Name</label>
-            <input
+            <Input
               type="text"
               value={platformName}
               onChange={(e) => setPlatformName(e.target.value)}
-              className="w-full p-2 border border-slate-200 rounded-md"
+              className="w-full"
             />
           </div>
 
           <div>
             <label className="block text-slate-600 font-semibold mb-1 font-sans">Tagline / Mission</label>
-            <input
+            <Input
               type="text"
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
-              className="w-full p-2 border border-slate-200 rounded-md"
+              className="w-full"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1 font-sans">DLR Retention Validity (Hours)</label>
-              <input
+              <Input
                 type="number"
                 value={dlrValidityHours}
                 onChange={(e) => setDlrValidityHours(Number(e.target.value))}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1 font-sans">Base Settlement Currency</label>
-              <select
-                value={defaultCurrency}
-                onChange={(e) => setDefaultCurrency(e.target.value)}
-                className="w-full p-2 border border-slate-200 rounded-md"
-              >
-                <option value="USD">USD ($)</option>
-                <option value="NPR">NPR (Rs.)</option>
-                <option value="EUR">EUR (€)</option>
-              </select>
+              <Select value={defaultCurrency} onValueChange={(v) => setDefaultCurrency(v)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="USD">USD ($)</SelectItem>
+                  <SelectItem value="NPR">NPR (Rs.)</SelectItem>
+                  <SelectItem value="EUR">EUR (€)</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -79,24 +85,21 @@ export default function SettingsPage() {
               <strong className="text-slate-900 block font-sans">Auto-Rate Limit on Zero Balance</strong>
               <span className="text-[11px] text-slate-500">Automatically pause downstream ingress when wallet balance drops below $0</span>
             </div>
-            <input
-              type="checkbox"
+            <Switch
               checked={autoRebalance}
-              onChange={(e) => setAutoRebalance(e.target.checked)}
-              className="w-4 h-4 text-blue-600 rounded"
+              onCheckedChange={setAutoRebalance}
             />
           </div>
 
           <div className="pt-2">
-            <button
+            <Button
               type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded font-sans font-semibold text-xs hover:bg-blue-700 shadow-sm"
             >
               Save Platform Configuration
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
+      </Card>
     </div>
   );
 }

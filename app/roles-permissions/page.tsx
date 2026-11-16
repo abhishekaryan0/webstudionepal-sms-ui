@@ -3,6 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { Lock, Check, Shield } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function RolesPermissionsPage() {
   const permissions = [
@@ -28,36 +30,36 @@ export default function RolesPermissionsPage() {
         </p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3 font-sans">Module / Capability</th>
-                <th className="py-2.5 px-3 text-center">Super Administrator</th>
-                <th className="py-2.5 px-3 text-center">NOC Operations</th>
-                <th className="py-2.5 px-3 text-center">Finance & Billing</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3 font-sans">Module / Capability</TableHead>
+                <TableHead className="py-2.5 px-3 text-center">Super Administrator</TableHead>
+                <TableHead className="py-2.5 px-3 text-center">NOC Operations</TableHead>
+                <TableHead className="py-2.5 px-3 text-center">Finance & Billing</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {permissions.map((p) => (
-                <tr key={p.module} className="hover:bg-slate-50">
-                  <td className="py-2.5 px-3 font-sans font-semibold text-slate-800">{p.module}</td>
-                  <td className="py-2.5 px-3 text-center">
+                <TableRow key={p.module} className="hover:bg-slate-50">
+                  <TableCell className="py-2.5 px-3 font-sans font-semibold text-slate-800">{p.module}</TableCell>
+                  <TableCell className="py-2.5 px-3 text-center">
                     {p.superAdmin ? <span className="text-emerald-600 font-bold">FULL ACCESS</span> : "-"}
-                  </td>
-                  <td className="py-2.5 px-3 text-center">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-center">
                     {p.noc ? <span className="text-blue-600 font-bold">OPERATIONAL</span> : "-"}
-                  </td>
-                  <td className="py-2.5 px-3 text-center">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-center">
                     {p.finance ? <span className="text-purple-600 font-bold">COMMERCIAL</span> : "-"}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

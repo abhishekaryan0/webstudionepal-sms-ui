@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { KeyRound, Server, Copy, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { Card } from "@/components/ui/card";
 
 export default function ApiConfigurationPage() {
   const handleCopy = (text: string) => {
@@ -23,7 +24,7 @@ export default function ApiConfigurationPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
-        <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-xs space-y-3">
+        <Card className="p-5 space-y-3">
           <h2 className="font-bold text-slate-900 text-sm font-sans text-blue-600 uppercase">
             SMPP Ingress Daemon Config
           </h2>
@@ -45,9 +46,9 @@ export default function ApiConfigurationPage() {
               <span>60,000 ms</span>
             </div>
           </div>
-        </div>
+        </Card>
 
-        <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-xs space-y-3">
+        <Card className="p-5 space-y-3">
           <h2 className="font-bold text-slate-900 text-sm font-sans text-cyan-600 uppercase">
             HTTP REST Ingress Daemon Config
           </h2>
@@ -69,7 +70,7 @@ export default function ApiConfigurationPage() {
               <span>Sliding 1-Second Window</span>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

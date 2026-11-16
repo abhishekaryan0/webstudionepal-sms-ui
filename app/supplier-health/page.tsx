@@ -6,6 +6,8 @@ import { Activity, Server, RotateCw, CheckCircle2, AlertTriangle } from "lucide-
 import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export default function SupplierHealthPage() {
   const { suppliers, testSupplierConnection } = useAppData();
@@ -38,7 +40,7 @@ export default function SupplierHealthPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {suppliers.map((sup) => (
-          <div key={sup.id} className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3 font-mono text-xs">
+          <Card key={sup.id} className="p-4 space-y-3 font-mono text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div>
                 <span className="font-bold text-slate-900 text-sm font-sans block">{sup.name}</span>
@@ -70,19 +72,19 @@ export default function SupplierHealthPage() {
             </div>
 
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <button
+              <Button
                 onClick={() => handleTest(sup.id, sup.name)}
                 disabled={testingId === sup.id}
-                className="px-3 py-1 bg-slate-900 text-white rounded text-[11px] font-sans font-semibold hover:bg-slate-800 flex items-center gap-1.5 disabled:opacity-50"
+                variant="dark" size="xs"
               >
                 <RotateCw className={`w-3 h-3 ${testingId === sup.id ? "animate-spin" : ""}`} />
                 <span>Run Heartbeat Ping</span>
-              </button>
+              </Button>
               <Link href={`/suppliers/${sup.id}`} className="text-blue-600 font-sans font-semibold hover:underline">
                 View Full Metrics &rarr;
               </Link>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
     </div>

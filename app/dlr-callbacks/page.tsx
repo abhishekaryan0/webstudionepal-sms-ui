@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRightLeft, Radio, KeyRound, CheckCircle2 } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Card } from "@/components/ui/card";
 
 export default function DlrCallbacksPage() {
   const { customers, httpAccounts, smppSessions } = useAppData();
@@ -26,7 +27,7 @@ export default function DlrCallbacksPage() {
           const sessions = smppSessions.filter((s) => s.customerId === c.id && s.status === "Bound");
 
           return (
-            <div key={c.id} className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3 font-mono text-xs">
+            <Card key={c.id} className="p-4 space-y-3 font-mono text-xs">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <div>
                   <span className="font-bold text-slate-900 text-sm font-sans block">{c.name}</span>
@@ -62,7 +63,7 @@ export default function DlrCallbacksPage() {
                   </span>
                 </div>
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>

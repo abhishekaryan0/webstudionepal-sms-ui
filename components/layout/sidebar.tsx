@@ -39,6 +39,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppData } from "@/lib/mock-data/store";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface NavItem {
   name: string;
@@ -200,19 +202,22 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
           </div>
         )}
 
-        <button
+        <Button
+          variant="ghost"
+          size="icon-sm"
           onClick={() => setCollapsed(!collapsed)}
           className={cn(
-            "p-1.5 rounded text-slate-400 hover:text-white hover:bg-navy-800 transition-colors",
+            "text-slate-400 hover:text-white hover:bg-navy-800",
             collapsed && "mx-auto mt-2"
           )}
           title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
         >
           {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-        </button>
+        </Button>
       </div>
 
       {/* Navigation List */}
+      <TooltipProvider delayDuration={100}>
       <div className="flex-1 overflow-y-auto navy-scroll py-2 px-2 space-y-4">
         {navSections.map((section) => {
           const isExpanded = expandedSections[section.title] ?? true;
@@ -243,7 +248,7 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
                         : pathname === item.href || pathname.startsWith(`${item.href}/`);
                     const Icon = item.icon;
 
-                    return (
+                    const link = (
                       <Link
                         key={item.href}
                         href={item.href}
@@ -253,7 +258,6 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
                             ? "bg-blue-600 text-white font-semibold shadow-sm"
                             : "text-slate-300 hover:text-white hover:bg-navy-850"
                         )}
-                        title={collapsed ? item.name : undefined}
                       >
                         <Icon
                           className={cn(
@@ -276,12 +280,17 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
                           </span>
                         )}
 
-                        {collapsed && (
-                          <div className="absolute left-full ml-2 px-2 py-1 bg-navy-900 text-white text-xs rounded shadow-lg whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto z-50 border border-navy-700">
-                            {item.name}
-                          </div>
-                        )}
                       </Link>
+                    );
+
+                    if (!collapsed) return link;
+                    return (
+                      <Tooltip key={item.href}>
+                        <TooltipTrigger asChild>{link}</TooltipTrigger>
+                        <TooltipContent side="right" className="bg-navy-900 text-white border border-navy-700">
+                          {item.name}
+                        </TooltipContent>
+                      </Tooltip>
                     );
                   })}
                 </div>
@@ -290,6 +299,7 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
           );
         })}
       </div>
+      </TooltipProvider>
 
       {/* Bottom Telecom Status */}
       <div className="p-3 border-t border-navy-800 bg-navy-900/80 text-[11px]">

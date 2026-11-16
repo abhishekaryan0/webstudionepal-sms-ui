@@ -7,6 +7,9 @@ import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatCurrency, formatNumber, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function InvoicesPage() {
   const { invoices } = useAppData();
@@ -33,53 +36,53 @@ export default function InvoicesPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left font-mono text-[11px]">
-            <thead className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3">Invoice #</th>
-                <th className="py-2.5 px-3 font-sans">Customer</th>
-                <th className="py-2.5 px-3">Billing Cycle Period</th>
-                <th className="py-2.5 px-3">SMS Volume</th>
-                <th className="py-2.5 px-3">Billed Amount</th>
-                <th className="py-2.5 px-3">Due Date</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right font-sans">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table className="w-full text-xs text-left font-mono text-[11px]">
+            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3">Invoice #</TableHead>
+                <TableHead className="py-2.5 px-3 font-sans">Customer</TableHead>
+                <TableHead className="py-2.5 px-3">Billing Cycle Period</TableHead>
+                <TableHead className="py-2.5 px-3">SMS Volume</TableHead>
+                <TableHead className="py-2.5 px-3">Billed Amount</TableHead>
+                <TableHead className="py-2.5 px-3">Due Date</TableHead>
+                <TableHead className="py-2.5 px-3">Status</TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-sans">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {invoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-slate-50">
-                  <td className="py-2.5 px-3 font-bold text-blue-600">{inv.invoiceNumber}</td>
-                  <td className="py-2.5 px-3 font-sans font-semibold text-slate-800">
+                <TableRow key={inv.id} className="hover:bg-slate-50">
+                  <TableCell className="py-2.5 px-3 font-bold text-blue-600">{inv.invoiceNumber}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-sans font-semibold text-slate-800">
                     <Link href={`/customers/${inv.customerId}`} className="hover:underline">
                       {inv.customerName}
                     </Link>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-700">{inv.period}</td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900">{formatNumber(inv.smsVolume)}</td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900 text-xs">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-700">{inv.period}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-900">{formatNumber(inv.smsVolume)}</TableCell>
+                  <TableCell className="py-2.5 px-3 font-bold text-slate-900 text-xs">
                     {formatCurrency(inv.amount)}
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-500">{formatDateTime(inv.dueDate)}</td>
-                  <td className="py-2.5 px-3">
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-slate-500">{formatDateTime(inv.dueDate)}</TableCell>
+                  <TableCell className="py-2.5 px-3">
                     <StatusBadge status={inv.status} />
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-sans">
-                    <button
+                  </TableCell>
+                  <TableCell className="py-2.5 px-3 text-right font-sans">
+                    <Button
                       onClick={() => handleDownload(inv.invoiceNumber)}
-                      className="px-2 py-1 text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
+                      variant="ghost-primary" size="xs"
                     >
                       PDF &rarr;
-                    </button>
-                  </td>
-                </tr>
+                    </Button>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

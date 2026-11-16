@@ -23,6 +23,11 @@ import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { toast } from "sonner";
 import { Customer, ConnectionType, AccountStatus } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function CustomersPage() {
   const { customers, addCustomer, updateCustomer } = useAppData();
@@ -130,88 +135,90 @@ export default function CustomersPage() {
           </p>
         </div>
 
-        <button
+        <Button
           onClick={() => setIsAddModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-md hover:bg-blue-700 transition shadow-sm self-start sm:self-auto"
+          size="sm" className="self-start sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Provision New Customer</span>
-        </button>
+        </Button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
+      <Card className="p-3 flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
         <div className="relative w-full md:w-80">
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-          <input
+          <Input
             type="text"
             placeholder="Search by company, code, EJOIN platform..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono text-xs"
+            className="w-full pl-8 pr-3 font-mono"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto">
           <div className="flex items-center gap-1.5">
             <span className="text-slate-500 font-mono text-[11px]">Protocol:</span>
-            <select
-              value={connectionFilter}
-              onChange={(e) => setConnectionFilter(e.target.value)}
-              className="py-1 px-2 border border-slate-200 rounded-md font-mono text-xs focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="ALL">All Protocols</option>
-              <option value="SMPP">SMPP Server Only</option>
-              <option value="HTTP">HTTP API Only</option>
-              <option value="Both">Both (SMPP & HTTP)</option>
-            </select>
+            <Select value={connectionFilter} onValueChange={(v) => setConnectionFilter(v)}>
+              <SelectTrigger className="font-mono h-7 w-auto min-w-[130px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Protocols</SelectItem>
+                <SelectItem value="SMPP">SMPP Server Only</SelectItem>
+                <SelectItem value="HTTP">HTTP API Only</SelectItem>
+                <SelectItem value="Both">Both (SMPP & HTTP)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="flex items-center gap-1.5">
             <span className="text-slate-500 font-mono text-[11px]">Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="py-1 px-2 border border-slate-200 rounded-md font-mono text-xs focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="Active">Active</option>
-              <option value="Suspended">Suspended</option>
-              <option value="Rate Limited">Rate Limited</option>
-            </select>
+            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v)}>
+              <SelectTrigger className="font-mono h-7 w-auto min-w-[130px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Suspended">Suspended</SelectItem>
+                <SelectItem value="Rate Limited">Rate Limited</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Customers Data Table */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
-              <tr>
-                <th className="py-2.5 px-3">Customer ID & Code</th>
-                <th className="py-2.5 px-3">Company & Platform</th>
-                <th className="py-2.5 px-3">Country</th>
-                <th className="py-2.5 px-3">Connection</th>
-                <th className="py-2.5 px-3">Active Binds</th>
-                <th className="py-2.5 px-3">Live TPS / Max</th>
-                <th className="py-2.5 px-3">Total SMS</th>
-                <th className="py-2.5 px-3">Balance / Credit Limit</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+          <Table className="w-full text-xs text-left">
+            <TableHeader className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2.5 px-3">Customer ID & Code</TableHead>
+                <TableHead className="py-2.5 px-3">Company & Platform</TableHead>
+                <TableHead className="py-2.5 px-3">Country</TableHead>
+                <TableHead className="py-2.5 px-3">Connection</TableHead>
+                <TableHead className="py-2.5 px-3">Active Binds</TableHead>
+                <TableHead className="py-2.5 px-3">Live TPS / Max</TableHead>
+                <TableHead className="py-2.5 px-3">Total SMS</TableHead>
+                <TableHead className="py-2.5 px-3">Balance / Credit Limit</TableHead>
+                <TableHead className="py-2.5 px-3">Status</TableHead>
+                <TableHead className="py-2.5 px-3 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 font-mono text-[11px]">
               {filteredCustomers.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="text-center py-8 text-slate-400 font-mono">
+                <TableRow>
+                  <TableCell colSpan={10} className="text-center py-8 text-slate-400 font-mono">
                     No wholesale customers match the query.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
                 filteredCustomers.map((cust) => (
-                  <tr key={cust.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-2.5 px-3">
+                  <TableRow key={cust.id} className="hover:bg-slate-50/80 transition">
+                    <TableCell className="py-2.5 px-3">
                       <Link
                         href={`/customers/${cust.id}`}
                         className="font-bold text-blue-600 hover:underline block"
@@ -219,8 +226,8 @@ export default function CustomersPage() {
                         {cust.id}
                       </Link>
                       <span className="text-[10px] text-slate-400 block">{cust.code}</span>
-                    </td>
-                    <td className="py-2.5 px-3 font-sans">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 font-sans">
                       <Link
                         href={`/customers/${cust.id}`}
                         className="font-semibold text-slate-800 hover:text-blue-600"
@@ -230,11 +237,11 @@ export default function CustomersPage() {
                       <span className="block text-[10px] text-slate-400 font-mono">
                         {cust.platformName}
                       </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-700">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-700">
                       {cust.country}
-                    </td>
-                    <td className="py-2.5 px-3">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                           cust.connectionType === "Both"
@@ -246,8 +253,8 @@ export default function CustomersPage() {
                       >
                         {cust.connectionType}
                       </span>
-                    </td>
-                    <td className="py-2.5 px-3">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">
                       {cust.activeSmppSessions > 0 ? (
                         <span className="text-emerald-600 font-bold flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 status-pulse-green"></span>
@@ -256,49 +263,48 @@ export default function CustomersPage() {
                       ) : (
                         <span className="text-slate-400">0 Binds</span>
                       )}
-                    </td>
-                    <td className="py-2.5 px-3">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">
                       <strong className="text-slate-900">{cust.currentTps}</strong>
                       <span className="text-slate-400 text-[10px]"> / {cust.maxTps} TPS</span>
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-700">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-700">
                       {formatNumber(cust.totalSms)}
-                    </td>
-                    <td className="py-2.5 px-3">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">
                       <div className="font-bold text-slate-900">
                         {formatCurrency(cust.balance, cust.currency)}
                       </div>
                       <div className="text-[10px] text-slate-400">
                         Limit: {formatCurrency(cust.creditLimit, cust.currency)}
                       </div>
-                    </td>
-                    <td className="py-2.5 px-3">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">
                       <StatusBadge status={cust.status} />
-                    </td>
-                    <td className="py-2.5 px-3 text-right">
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Link
-                          href={`/customers/${cust.id}`}
-                          className="px-2 py-1 text-[11px] font-sans font-semibold text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded"
-                        >
-                          Details
-                        </Link>
-                        <button
+                        <Button asChild variant="ghost-primary" size="xs">
+                          <Link href={`/customers/${cust.id}`}>
+                            Details
+                          </Link>
+                        </Button>
+                        <Button
                           onClick={() => handleToggleStatus(cust.id, cust.status)}
-                          className="px-2 py-1 text-[11px] font-sans text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded"
+                          variant="ghost" size="xs"
                           title="Toggle Account Status"
                         >
                           {cust.status === "Active" ? "Suspend" : "Activate"}
-                        </button>
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </div>
+      </Card>
 
       {/* Add Customer Modal */}
       <Modal
@@ -312,23 +318,23 @@ export default function CustomersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Company Name *</label>
-              <input
+              <Input
                 type="text"
                 placeholder="e.g. Kathmandu Telecom Gateway"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md focus:ring-1 focus:ring-blue-500"
+                className="w-full"
                 required
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Customer Code *</label>
-              <input
+              <Input
                 type="text"
                 placeholder="e.g. KTM_GW"
                 value={formData.code}
                 onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md uppercase font-mono focus:ring-1 focus:ring-blue-500"
+                className="w-full uppercase font-mono"
                 required
               />
             </div>
@@ -337,22 +343,22 @@ export default function CustomersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Downstream Platform</label>
-              <input
+              <Input
                 type="text"
                 placeholder="e.g. EJOIN EIMS v4.2.8 / Kannel"
                 value={formData.platformName}
                 onChange={(e) => setFormData({ ...formData, platformName: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md focus:ring-1 focus:ring-blue-500"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Country / Headquarters</label>
-              <input
+              <Input
                 type="text"
                 placeholder="e.g. Nepal"
                 value={formData.country}
                 onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md focus:ring-1 focus:ring-blue-500"
+                className="w-full"
               />
             </div>
           </div>
@@ -360,32 +366,32 @@ export default function CustomersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Contact Person</label>
-              <input
+              <Input
                 type="text"
                 placeholder="Ramesh Sharma"
                 value={formData.contactPerson}
                 onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">NOC Email</label>
-              <input
+              <Input
                 type="email"
                 placeholder="noc@operator.com"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Phone / WhatsApp</label>
-              <input
+              <Input
                 type="text"
                 placeholder="+977-9801234567"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-md"
+                className="w-full"
               />
             </div>
           </div>
@@ -393,70 +399,70 @@ export default function CustomersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Connection Protocol</label>
-              <select
-                value={formData.connectionType}
-                onChange={(e) => setFormData({ ...formData, connectionType: e.target.value as ConnectionType })}
-                className="w-full p-2 border border-slate-200 rounded-md font-mono"
-              >
-                <option value="Both">Both (SMPP & HTTP)</option>
-                <option value="SMPP">SMPP Server Only</option>
-                <option value="HTTP">HTTP API Only</option>
-              </select>
+              <Select value={formData.connectionType} onValueChange={(v) => setFormData({ ...formData, connectionType: v as ConnectionType })}>
+                <SelectTrigger className="w-full font-mono">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Both">Both (SMPP & HTTP)</SelectItem>
+                  <SelectItem value="SMPP">SMPP Server Only</SelectItem>
+                  <SelectItem value="HTTP">HTTP API Only</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Max TPS Ceiling</label>
-              <input
+              <Input
                 type="number"
                 value={formData.maxTps}
                 onChange={(e) => setFormData({ ...formData, maxTps: Number(e.target.value) })}
-                className="w-full p-2 border border-slate-200 rounded-md font-mono"
+                className="w-full font-mono"
               />
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Credit Limit ($)</label>
-              <input
+              <Input
                 type="number"
                 value={formData.creditLimit}
                 onChange={(e) => setFormData({ ...formData, creditLimit: Number(e.target.value) })}
-                className="w-full p-2 border border-slate-200 rounded-md font-mono"
+                className="w-full font-mono"
               />
             </div>
           </div>
 
           <div>
             <label className="block text-slate-600 font-semibold mb-1">Initial Wallet Prepay Deposit ($)</label>
-            <input
+            <Input
               type="number"
               value={formData.balance}
               onChange={(e) => setFormData({ ...formData, balance: Number(e.target.value) })}
-              className="w-full p-2 border border-slate-200 rounded-md font-mono"
+              className="w-full font-mono"
             />
           </div>
 
           <div>
             <label className="block text-slate-600 font-semibold mb-1">Allowed Destinations (Comma-separated)</label>
-            <input
+            <Input
               type="text"
               value={formData.allowedDestinations}
               onChange={(e) => setFormData({ ...formData, allowedDestinations: e.target.value })}
-              className="w-full p-2 border border-slate-200 rounded-md font-mono"
+              className="w-full font-mono"
             />
           </div>
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-            <button
+            <Button
               type="button"
               onClick={() => setIsAddModalOpen(false)}
-              className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-md font-semibold"
+              variant="ghost"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="px-4 py-2 bg-blue-600 text-white rounded-md font-semibold hover:bg-blue-700 shadow-sm"
             >
               Confirm Provisioning
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

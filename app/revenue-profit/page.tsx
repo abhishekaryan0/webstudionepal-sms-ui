@@ -16,6 +16,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+import { Card } from "@/components/ui/card";
 
 const MONTHLY_REVENUE_DATA = [
   { month: "May", revenue: 84000, cost: 56000, profit: 28000 },
@@ -80,7 +81,7 @@ export default function RevenueProfitPage() {
       </div>
 
       {/* Monthly Chart */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-xs">
+      <Card className="p-4">
         <div className="border-b border-slate-100 pb-3 mb-3">
           <h2 className="text-xs font-bold text-slate-800 uppercase font-mono tracking-wider">
             6-Month Wholesale Revenue vs. Upstream Carrier Cost ($ USD)
@@ -104,7 +105,7 @@ export default function RevenueProfitPage() {
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
