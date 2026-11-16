@@ -72,7 +72,7 @@ export default function SessionsPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Live carrier sockets connected to Sales Boostify SMPP Server daemon on port 2775
+            Live carrier sockets connected to Revox Telecom SMPP Server daemon on port 2775
           </p>
         </div>
 

@@ -44,11 +44,11 @@ export default function SuppliersPage() {
     endpoint: "https://api.nepalsms.net/v2/sms/bulk",
     apiBaseUrl: "https://api.nepalsms.net/v2",
     sendEndpoint: "/sms/bulk",
-    dlrCallbackUrl: "https://api.salesboostify.com/v1/supplier/dlr",
+    dlrCallbackUrl: "https://api.revoxtelecom.com/v1/supplier/dlr",
     authType: "ApiKey" as "Bearer" | "Basic" | "ApiKey" | "SMPP_Credentials",
-    username: "salesboostify_gw",
+    username: "revoxtelecom_gw",
     apiKey: "••••••••••••",
-    defaultSenderId: "BOOSTIFY",
+    defaultSenderId: "REVOX",
     costPerSms: 0.0092,
     currency: "USD",
     balance: 10000,
@@ -381,7 +381,7 @@ export default function SuppliersPage() {
               <label className="block text-slate-600 font-semibold mb-1">Auth Username</label>
               <Input
                 type="text"
-                placeholder="salesboostify_gw"
+                placeholder="revoxtelecom_gw"
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 className="w-full"

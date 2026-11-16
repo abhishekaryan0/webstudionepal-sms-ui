@@ -16,7 +16,7 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Sales Boostify | Wholesale SMS Connectivity & Switching Platform",
+  title: "Revox Telecom | Wholesale SMS Connectivity & Switching Platform",
   description: "Enterprise B2B Wholesale SMS Gateway, Aggregator & Switching Super Admin Console",
 };
 

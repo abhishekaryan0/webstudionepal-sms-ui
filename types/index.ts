@@ -103,7 +103,7 @@ export interface Supplier {
 }
 
 export interface SmsMessage {
-  internalMessageId: string; // e.g. SB-100001
+  internalMessageId: string; // e.g. RT-100001
   customerMessageRef: string; // e.g. CLI-EJOIN-99412
   customerId: string;
   customerName: string;

@@ -12,8 +12,8 @@ import { Switch } from "@/components/ui/switch";
 export default function NotificationsPage() {
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [telegramAlerts, setTelegramAlerts] = useState(true);
-  const [nocEmail, setNocEmail] = useState("noc-alerts@salesboostify.com");
-  const [telegramChatId, setTelegramChatId] = useState("@salesboostify_noc_channel");
+  const [nocEmail, setNocEmail] = useState("noc-alerts@revoxtelecom.com");
+  const [telegramChatId, setTelegramChatId] = useState("@revoxtelecom_noc_channel");
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();

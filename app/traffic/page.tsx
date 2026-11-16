@@ -87,7 +87,7 @@ export default function TrafficPage() {
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search MsgID (SB-xxx / NP-xxx), MSISDN, Sender..."
+              placeholder="Search MsgID (RT-xxx / NP-xxx), MSISDN, Sender..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-8 pr-3"

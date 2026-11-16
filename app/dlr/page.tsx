@@ -126,7 +126,7 @@ export default function DlrPage() {
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search by MsgID (SB-xxx / NP-xxx), MSISDN..."
+              placeholder="Search by MsgID (RT-xxx / NP-xxx), MSISDN..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-8 pr-3 font-mono"

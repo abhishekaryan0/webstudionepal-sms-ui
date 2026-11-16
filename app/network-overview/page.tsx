@@ -16,7 +16,7 @@ export default function NetworkOverviewPage() {
           Global Carrier Network & Peering Topology
         </h1>
         <p className="text-xs text-slate-500 font-mono mt-0.5">
-          End-to-end network overview: Downstream wholesale clients &rarr; Sales Boostify Central Switching Hub &rarr; Upstream Carriers
+          End-to-end network overview: Downstream wholesale clients &rarr; Revox Telecom Central Switching Hub &rarr; Upstream Carriers
         </p>
       </div>
 
@@ -48,13 +48,13 @@ export default function NetworkOverviewPage() {
           </div>
         </Card>
 
-        {/* Center: Sales Boostify Switching Core */}
+        {/* Center: Revox Telecom Switching Core */}
         <div className="bg-slate-900 text-slate-200 rounded-lg p-5 shadow-md flex flex-col justify-between font-mono text-xs border border-slate-800">
           <div>
             <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
               <span className="font-bold text-white text-sm font-sans flex items-center gap-1.5">
                 <Server className="w-4 h-4 text-cyan-400" />
-                Sales Boostify Switching Hub
+                Revox Telecom Switching Hub
               </span>
               <span className="text-emerald-400 text-[10px] font-bold">CORE ONLINE</span>
             </div>
