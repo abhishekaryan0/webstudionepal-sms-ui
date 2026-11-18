@@ -22,7 +22,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const PUBLIC_ROUTES = ["/login"];
+const PUBLIC_ROUTES = ["/login", "/docs"];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -58,23 +58,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     checkSession();
   }, [checkSession]);
 
-  // Route protection effect
+  // Route protection effect using Next.js SPA router (never window.location to prevent hard reload loops)
   useEffect(() => {
     if (isLoading) return;
 
-    const isPublic = PUBLIC_ROUTES.includes(pathname);
+    // Normalize path by removing trailing slashes (e.g. /login/ -> /login)
+    const normalizedPath = pathname?.replace(/\/+$/, "") || "/";
+    const isPublic =
+      PUBLIC_ROUTES.includes(normalizedPath) ||
+      normalizedPath.startsWith("/login") ||
+      normalizedPath.startsWith("/docs");
+
     if (!user && !isPublic) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
-      } else {
-        router.replace("/login");
-      }
-    } else if (user && isPublic) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/";
-      } else {
-        router.replace("/");
-      }
+      router.replace("/login");
+    } else if (user && normalizedPath === "/login") {
+      router.replace("/");
     }
   }, [user, isLoading, pathname, router]);
 
@@ -86,11 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         toast.success("Signed in successfully", {
           description: `Welcome back, ${response.data.user.name}.`,
         });
-        if (typeof window !== "undefined") {
-          window.location.href = "/";
-        } else {
-          router.replace("/");
-        }
+        router.push("/");
       }
     } catch (err) {
       const message =
@@ -116,11 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       toast.success("Signed out", {
         description: "You have been disconnected from the switching console.",
       });
-      if (typeof window !== "undefined") {
-        window.location.href = "/login";
-      } else {
-        router.replace("/login");
-      }
+      router.replace("/login");
     }
   };
 

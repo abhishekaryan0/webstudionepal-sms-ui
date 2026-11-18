@@ -206,11 +206,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      if (typeof window !== "undefined") {
-        window.location.href = "/";
-      } else {
-        router.replace("/");
-      }
+      router.replace("/");
     }
   }, [isAuthenticated, router]);
 
