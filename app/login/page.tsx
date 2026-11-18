@@ -465,7 +465,7 @@ export default function LoginPage() {
               <Button type="submit" size="lg" disabled={loading} className="h-10 w-full">
                 {loading ? (
                   <>
-                    <Loader2 className="animate-spin mr-2 h-4 w-4" /> Verifying Credentials…
+                    <Loader2 className="animate-spin mr-2 h-4 w-4" /> Authenticating, please wait…
                   </>
                 ) : (
                   <>

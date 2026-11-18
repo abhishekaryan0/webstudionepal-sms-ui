@@ -94,7 +94,7 @@ export default function SupplierConnectionsPage() {
       {isLoading ? (
         <Card className="p-12 text-center text-slate-500 font-sans">
           <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
-          Loading carrier connection topology from database...
+          Loading carrier connection topology, please wait...
         </Card>
       ) : suppliers.length === 0 ? (
         <Card className="p-8 text-center text-slate-500 font-sans">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Users,
@@ -15,12 +15,13 @@ import {
   ArrowUpRight,
   Server,
   Layers,
+  RefreshCw,
+  Info,
 } from "lucide-react";
-import { useAppData } from "@/lib/mock-data/store";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { MessageDetailDrawer } from "@/components/switching/message-detail-drawer";
-import { formatCurrency, formatNumber } from "@/lib/utils";
+import { formatCurrency, formatNumber, cn } from "@/lib/utils";
 import { SmsMessage } from "@/types";
 import {
   AreaChart,
@@ -44,155 +45,113 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-
-const HOURLY_TRAFFIC_DATA = [
-  {
-    time: "00:00",
-    incoming: 42000,
-    delivered: 41600,
-    failed: 400,
-    smpp: 32000,
-    http: 10000,
-  },
-  {
-    time: "02:00",
-    incoming: 31000,
-    delivered: 30700,
-    failed: 300,
-    smpp: 24000,
-    http: 7000,
-  },
-  {
-    time: "04:00",
-    incoming: 22000,
-    delivered: 21800,
-    failed: 200,
-    smpp: 17000,
-    http: 5000,
-  },
-  {
-    time: "06:00",
-    incoming: 48000,
-    delivered: 47400,
-    failed: 600,
-    smpp: 38000,
-    http: 10000,
-  },
-  {
-    time: "08:00",
-    incoming: 120000,
-    delivered: 118900,
-    failed: 1100,
-    smpp: 94000,
-    http: 26000,
-  },
-  {
-    time: "10:00",
-    incoming: 280000,
-    delivered: 277200,
-    failed: 2800,
-    smpp: 224000,
-    http: 56000,
-  },
-  {
-    time: "12:00",
-    incoming: 340000,
-    delivered: 336600,
-    failed: 3400,
-    smpp: 272000,
-    http: 68000,
-  },
-  {
-    time: "14:00",
-    incoming: 390000,
-    delivered: 386100,
-    failed: 3900,
-    smpp: 312000,
-    http: 78000,
-  },
-  {
-    time: "16:00",
-    incoming: 360000,
-    delivered: 356400,
-    failed: 3600,
-    smpp: 288000,
-    http: 72000,
-  },
-  {
-    time: "18:00",
-    incoming: 310000,
-    delivered: 306900,
-    failed: 3100,
-    smpp: 248000,
-    http: 62000,
-  },
-  {
-    time: "20:00",
-    incoming: 240000,
-    delivered: 237600,
-    failed: 2400,
-    smpp: 192000,
-    http: 48000,
-  },
-  {
-    time: "22:00",
-    incoming: 140000,
-    delivered: 138600,
-    failed: 1400,
-    smpp: 112000,
-    http: 28000,
-  },
-];
-
-const PROTOCOL_DATA = [
-  { name: "SMPP Protocol (Port 2775)", value: 78, color: "#1D4ED8" },
-  { name: "HTTP REST API (v1)", value: 22, color: "#06B6D4" },
-];
-
-const SUPPLIER_DISTRIBUTION = [
-  { name: "Nepal SMS Provider (HTTP)", value: 55, color: "#2563EB" },
-  { name: "Global Route Tier-1 (SMPP)", value: 30, color: "#0D9488" },
-  { name: "South Asia Carrier (HTTP)", value: 15, color: "#F59E0B" },
-];
+import { dashboardApi, DashboardSummaryData } from "@/lib/api-client";
+import { toast } from "sonner";
 
 export default function DashboardPage() {
-  const {
-    customers,
-    smppSessions,
-    httpAccounts,
-    suppliers,
-    messages,
-    systemEvents,
-    simulateIncomingTraffic,
-  } = useAppData();
+  const [data, setData] = useState<DashboardSummaryData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedMessage, setSelectedMessage] = useState<SmsMessage | null>(null);
 
-  const [selectedMessage, setSelectedMessage] = useState<SmsMessage | null>(
-    null,
-  );
+  const fetchDashboard = useCallback(async (isSilent = false) => {
+    if (!isSilent) setLoading(true);
+    try {
+      const res = await dashboardApi.getSummary();
+      if (res.success && res.data) {
+        setData(res.data);
+        setError(null);
+      } else {
+        setError(res.message || "Failed to load dashboard summary");
+      }
+    } catch (err: any) {
+      setError(err?.message || "Failed to connect to backend service");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
-  // Dynamic calculated KPI stats
-  const activeCustomersCount = customers.filter(
-    (c) => c.status === "Active",
-  ).length;
-  const boundSessionsCount = smppSessions.filter(
-    (s) => s.status === "Bound",
-  ).length;
-  const activeHttpCount = httpAccounts.filter(
-    (h) => h.status === "Active",
-  ).length;
-  const totalTps =
-    smppSessions.reduce(
-      (acc, s) => acc + (s.status === "Bound" ? s.currentTps : 0),
-      0,
-    ) + 38;
+  useEffect(() => {
+    fetchDashboard();
+    const interval = setInterval(() => {
+      fetchDashboard(true);
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [fetchDashboard]);
 
-  const totalSmsToday = 2320400;
-  const deliveredToday = 2297196;
-  const failedToday = 23204;
-  const successRate = 99.0;
-  const grossRevenue = 33645.8;
-  const supplierCost = 22120.4;
-  const grossProfit = grossRevenue - supplierCost;
+  const handleManualRefresh = async () => {
+    setRefreshing(true);
+    await fetchDashboard(true);
+    toast.success("Dashboard Telemetry Refreshed", {
+      description: "Live switching metrics synchronized from PostgreSQL database.",
+    });
+  };
+
+  if (loading && !data) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
+        <RefreshCw className="w-8 h-8 text-blue-600 animate-spin" />
+        <p className="text-sm font-mono text-slate-500">Loading NOC operational telemetry, please wait...</p>
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 max-w-md mx-auto text-center">
+        <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+          <AlertTriangle className="w-6 h-6" />
+        </div>
+        <div>
+          <h2 className="text-base font-bold text-slate-900">Dashboard Unavailable</h2>
+          <p className="text-xs text-slate-500 font-mono mt-1">{error}</p>
+        </div>
+        <Button onClick={() => fetchDashboard()} variant="dark" size="sm">
+          <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+          Retry Connection
+        </Button>
+      </div>
+    );
+  }
+
+  const kpi = data?.kpi || {
+    activeCustomersCount: 0,
+    totalCustomersCount: 0,
+    smppSessionsCount: 0,
+    totalSmppAccountsCount: 0,
+    activeHttpAccountsCount: 0,
+    totalHttpAccountsCount: 0,
+    totalTps: 0,
+    deliverySuccessRate: 100.0,
+    totalSmsToday: 0,
+    deliveredToday: 0,
+    failedToday: 0,
+    grossRevenueToday: 0,
+    supplierCostToday: 0,
+    grossProfitToday: 0,
+    primarySupplierBalance: 0,
+    primarySupplierName: "Upstream Provider",
+    totalLifetimeMessages: 0,
+  };
+
+  const hourlyData = data?.hourlyTraffic || [];
+  const protocolData = data?.protocolDistribution || [];
+  const supplierData = data?.supplierDistribution || [];
+  const suppliers = data?.suppliers || [];
+  const recentMessages = data?.recentMessages || [];
+  const systemEvents = data?.systemEvents || [];
+
+  const marginRate =
+    kpi.grossRevenueToday > 0
+      ? ((kpi.grossProfitToday / kpi.grossRevenueToday) * 100).toFixed(1)
+      : "0.0";
+
+  const failureRate =
+    kpi.totalSmsToday > 0
+      ? ((kpi.failedToday / kpi.totalSmsToday) * 100).toFixed(1)
+      : "0.0";
 
   return (
     <div className="space-y-5">
@@ -208,18 +167,29 @@ export default function DashboardPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Enterprise wholesale SMS switching, SMPP binds, HTTP ingress & Nepal
-            provider termination
+            Enterprise wholesale SMS switching, SMPP binds, HTTP ingress & Nepal provider termination
           </p>
         </div>
 
         <div className="flex items-center gap-2">
+          <Button
+            onClick={handleManualRefresh}
+            disabled={refreshing}
+            variant="outline"
+            size="sm"
+            title="Refresh telemetry now"
+          >
+            <RefreshCw className={cn("w-3.5 h-3.5 mr-1 text-slate-600", refreshing && "animate-spin")} />
+            <span>Sync</span>
+          </Button>
+
           <Button asChild size="sm">
             <Link href="/switching">
               <Radio className="w-3.5 h-3.5" />
               <span>Switching Engine Console</span>
             </Link>
           </Button>
+
           <Button asChild variant="outline" size="sm">
             <Link href="/traffic">
               <span>Live Traffic</span>
@@ -233,45 +203,44 @@ export default function DashboardPage() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <StatCard
           title="Active Customers"
-          value={activeCustomersCount}
-          subtitle="6 Total Wholesale"
+          value={kpi.activeCustomersCount}
+          subtitle={`${kpi.totalCustomersCount} Total Wholesale`}
           icon={Users}
           highlightColor="blue"
         />
         <StatCard
           title="SMPP Sessions"
-          value={boundSessionsCount}
+          value={kpi.smppSessionsCount}
           subtitle="Port 2775 Active Binds"
           icon={Radio}
-          badge={`${boundSessionsCount} Bound`}
+          badge={`${kpi.smppSessionsCount} Bound`}
           highlightColor="emerald"
         />
         <StatCard
           title="Active HTTP API"
-          value={activeHttpCount}
-          subtitle="REST Gateway Users"
+          value={kpi.activeHttpAccountsCount}
+          subtitle={`${kpi.totalHttpAccountsCount} Total Keys`}
           icon={KeyRound}
           highlightColor="blue"
         />
         <StatCard
           title="Current System TPS"
-          value={`${totalTps} msg/s`}
+          value={`${kpi.totalTps} msg/s`}
           subtitle="Real-time Throughput"
           icon={Zap}
           highlightColor="amber"
         />
         <StatCard
           title="Delivery Success"
-          value={`${successRate}%`}
+          value={`${kpi.deliverySuccessRate.toFixed(1)}%`}
           subtitle="Target: >= 98.5%"
           icon={CheckCircle2}
           highlightColor="emerald"
-          trend={{ value: "+0.4%", isPositive: true }}
         />
         <StatCard
           title="Gross Margin"
-          value={formatCurrency(grossProfit)}
-          subtitle="34.25% Margin Rate"
+          value={formatCurrency(kpi.grossProfitToday)}
+          subtitle={`${marginRate}% Margin Rate`}
           icon={TrendingUp}
           highlightColor="purple"
         />
@@ -281,43 +250,43 @@ export default function DashboardPage() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <StatCard
           title="SMS Today"
-          value={formatNumber(totalSmsToday)}
+          value={formatNumber(kpi.totalSmsToday)}
           subtitle="Total Wholesale Ingress"
           icon={Layers}
           highlightColor="blue"
         />
         <StatCard
           title="SMS Delivered"
-          value={formatNumber(deliveredToday)}
+          value={formatNumber(kpi.deliveredToday)}
           subtitle="DLR DELIVRD Acked"
           icon={CheckCircle2}
           highlightColor="emerald"
         />
         <StatCard
           title="SMS Failed / Undeliv"
-          value={formatNumber(failedToday)}
-          subtitle="1.0% Failure Rate"
+          value={formatNumber(kpi.failedToday)}
+          subtitle={`${failureRate}% Failure Rate`}
           icon={AlertTriangle}
           highlightColor="rose"
         />
         <StatCard
           title="Gross Revenue Today"
-          value={formatCurrency(grossRevenue)}
+          value={formatCurrency(kpi.grossRevenueToday)}
           subtitle="Client Billing Value"
           icon={DollarSign}
           highlightColor="blue"
         />
         <StatCard
           title="Supplier Cost Today"
-          value={formatCurrency(supplierCost)}
-          subtitle="Nepal & Transit Cost"
+          value={formatCurrency(kpi.supplierCostToday)}
+          subtitle="Termination Transit Cost"
           icon={DollarSign}
           highlightColor="amber"
         />
         <StatCard
-          title="Nepal Provider Balance"
-          value={formatCurrency(suppliers[0]?.balance || 18450)}
-          subtitle="HTTP API Upstream"
+          title="Primary Supplier Balance"
+          value={formatCurrency(kpi.primarySupplierBalance)}
+          subtitle={kpi.primarySupplierName}
           icon={Server}
           badge="Healthy"
           highlightColor="emerald"
@@ -335,7 +304,7 @@ export default function DashboardPage() {
                 24-Hour Wholesale Traffic Volume & Delivery
               </h2>
               <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                Aggregated Ingress vs. Delivered vs. Failed SMS (Hourly Packets)
+                Aggregated Ingress vs. Delivered vs. Failed SMS (Live Database Intervals)
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-mono">
@@ -357,7 +326,7 @@ export default function DashboardPage() {
           <div className="h-64 mt-3">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
-                data={HOURLY_TRAFFIC_DATA}
+                data={hourlyData}
                 margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
               >
                 <defs>
@@ -383,7 +352,7 @@ export default function DashboardPage() {
                 <YAxis
                   tick={{ fontSize: 10, fill: "#64748b" }}
                   axisLine={{ stroke: "#e2e8f0" }}
-                  tickFormatter={(val) => `${val / 1000}k`}
+                  tickFormatter={(val) => (val >= 1000 ? `${val / 1000}k` : `${val}`)}
                 />
                 <Tooltip
                   contentStyle={{
@@ -436,13 +405,13 @@ export default function DashboardPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={PROTOCOL_DATA}
+                    data={protocolData}
                     innerRadius={32}
                     outerRadius={50}
                     paddingAngle={3}
                     dataKey="value"
                   >
-                    {PROTOCOL_DATA.map((entry, index) => (
+                    {protocolData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
@@ -467,13 +436,13 @@ export default function DashboardPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={SUPPLIER_DISTRIBUTION}
+                    data={supplierData}
                     innerRadius={32}
                     outerRadius={50}
                     paddingAngle={3}
                     dataKey="value"
                   >
-                    {SUPPLIER_DISTRIBUTION.map((entry, index) => (
+                    {supplierData.map((entry, index) => (
                       <Cell key={`cell-sup-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
@@ -496,20 +465,20 @@ export default function DashboardPage() {
           </div>
 
           <div className="space-y-1.5 pt-2 border-t border-slate-100 font-mono text-[11px]">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="w-2 h-2 rounded-full bg-blue-600"></span>
-                SMPP Server (2775)
-              </span>
-              <span className="font-bold text-slate-800">78% (2.52M)</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-slate-600">
-                <span className="w-2 h-2 rounded-full bg-cyan-500"></span>
-                HTTP REST API
-              </span>
-              <span className="font-bold text-slate-800">22% (720K)</span>
-            </div>
+            {protocolData.map((p, i) => (
+              <div key={i} className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-slate-600">
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: p.color }}
+                  ></span>
+                  {p.name}
+                </span>
+                <span className="font-bold text-slate-800">
+                  {p.value}% ({p.count})
+                </span>
+              </div>
+            ))}
           </div>
         </Card>
       </div>
@@ -535,9 +504,7 @@ export default function DashboardPage() {
           <Table className="w-full text-xs text-left">
             <TableHeader className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
               <TableRow>
-                <TableHead className="py-2.5 px-3">
-                  Supplier Name & ID
-                </TableHead>
+                <TableHead className="py-2.5 px-3">Supplier Name & ID</TableHead>
                 <TableHead className="py-2.5 px-3">Protocol & Target</TableHead>
                 <TableHead className="py-2.5 px-3">Status</TableHead>
                 <TableHead className="py-2.5 px-3">Latency</TableHead>
@@ -549,56 +516,61 @@ export default function DashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100 font-mono text-[11px]">
-              {suppliers.map((sup) => (
-                <TableRow
-                  key={sup.id}
-                  className="hover:bg-slate-50/80 transition"
-                >
-                  <TableCell className="py-2.5 px-3 font-sans">
-                    <Link
-                      href={`/suppliers/${sup.id}`}
-                      className="font-bold text-blue-600 hover:underline"
-                    >
-                      {sup.name}
-                    </Link>
-                    <span className="block font-mono text-[10px] text-slate-400">
-                      {sup.id} ({sup.country})
-                    </span>
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3">
-                    <span className="font-semibold text-slate-800">
-                      {sup.protocol}
-                    </span>
-                    <span
-                      className="block text-[10px] text-slate-400 truncate max-w-[200px]"
-                      title={sup.endpoint}
-                    >
-                      {sup.endpoint}
-                    </span>
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3">
-                    <StatusBadge status={sup.connectionStatus} />
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-700 font-semibold">
-                    {sup.latencyMs} ms
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-900 font-bold">
-                    {sup.currentTps} TPS
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-700">
-                    {formatNumber(sup.dailyTraffic)}
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-emerald-600 font-bold">
-                    {sup.deliverySuccessRate.toFixed(1)}%
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 font-bold text-slate-800">
-                    {formatCurrency(sup.balance)}
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-600">
-                    ${sup.costPerSms.toFixed(4)}
+              {suppliers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="py-6 text-center text-slate-500">
+                    No upstream suppliers configured.
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                suppliers.map((sup) => (
+                  <TableRow key={sup.id} className="hover:bg-slate-50/80 transition">
+                    <TableCell className="py-2.5 px-3 font-sans">
+                      <Link
+                        href={`/suppliers/${sup.id}`}
+                        className="font-bold text-blue-600 hover:underline"
+                      >
+                        {sup.name}
+                      </Link>
+                      <span className="block font-mono text-[10px] text-slate-400">
+                        {sup.id} ({sup.country})
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">
+                      <span className="font-semibold text-slate-800">
+                        {sup.protocol}
+                      </span>
+                      <span
+                        className="block text-[10px] text-slate-400 truncate max-w-[200px]"
+                        title={sup.endpoint}
+                      >
+                        {sup.endpoint}
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">
+                      <StatusBadge status={sup.connectionStatus} />
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-700 font-semibold">
+                      {sup.latencyMs} ms
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-900 font-bold">
+                      {sup.currentTps} TPS
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-700">
+                      {formatNumber(sup.dailyTraffic)}
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-emerald-600 font-bold">
+                      {sup.deliverySuccessRate.toFixed(1)}%
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 font-bold text-slate-800">
+                      {formatCurrency(sup.balance)}
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-600">
+                      ${sup.costPerSms.toFixed(4)}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </div>
@@ -628,69 +600,73 @@ export default function DashboardPage() {
               <TableHeader className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
                 <TableRow>
                   <TableHead className="py-2 px-3">Internal ID</TableHead>
-                  <TableHead className="py-2 px-3">
-                    Customer / Protocol
-                  </TableHead>
+                  <TableHead className="py-2 px-3">Customer / Protocol</TableHead>
                   <TableHead className="py-2 px-3">Destination</TableHead>
-                  <TableHead className="py-2 px-3">
-                    Upstream Supplier & MsgID
-                  </TableHead>
+                  <TableHead className="py-2 px-3">Upstream Supplier & MsgID</TableHead>
                   <TableHead className="py-2 px-3">Status</TableHead>
                   <TableHead className="py-2 px-3 text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-slate-100 font-mono text-[11px]">
-                {messages.slice(0, 7).map((msg) => (
-                  <TableRow
-                    key={msg.internalMessageId}
-                    className="hover:bg-blue-50/40 transition"
-                  >
-                    <TableCell className="py-2 px-3">
-                      <span className="font-bold text-blue-600">
-                        {msg.internalMessageId}
-                      </span>
-                      <span className="block text-[10px] text-slate-400">
-                        {msg.submissionTime.slice(11, 19)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="py-2 px-3">
-                      <span className="font-sans font-semibold text-slate-800 truncate block max-w-[140px]">
-                        {msg.customerName}
-                      </span>
-                      <span className="text-[10px] text-slate-500 font-mono">
-                        {msg.connectionType} &bull; {msg.senderId}
-                      </span>
-                    </TableCell>
-                    <TableCell className="py-2 px-3">
-                      <span className="font-bold text-slate-800">
-                        {msg.destinationNumber}
-                      </span>
-                      <span className="block text-[10px] text-slate-500">
-                        {msg.operator}
-                      </span>
-                    </TableCell>
-                    <TableCell className="py-2 px-3">
-                      <span className="text-slate-800 font-medium">
-                        {msg.supplierName}
-                      </span>
-                      <span className="block text-[10px] text-blue-600 font-bold">
-                        {msg.supplierMessageId}
-                      </span>
-                    </TableCell>
-                    <TableCell className="py-2 px-3">
-                      <StatusBadge status={msg.deliveryStatus} />
-                    </TableCell>
-                    <TableCell className="py-2 px-3 text-right">
-                      <Button
-                        onClick={() => setSelectedMessage(msg)}
-                        variant="ghost-primary"
-                        size="xs"
-                      >
-                        Inspect
-                      </Button>
+                {recentMessages.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-6 text-center text-slate-500">
+                      No customer messages in database.
                     </TableCell>
                   </TableRow>
-                ))}
+                ) : (
+                  recentMessages.slice(0, 7).map((msg) => (
+                    <TableRow
+                      key={msg.internalMessageId}
+                      className="hover:bg-blue-50/40 transition"
+                    >
+                      <TableCell className="py-2 px-3">
+                        <span className="font-bold text-blue-600">
+                          {msg.internalMessageId}
+                        </span>
+                        <span className="block text-[10px] text-slate-400">
+                          {msg.submissionTime.slice(11, 19)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-2 px-3">
+                        <span className="font-sans font-semibold text-slate-800 truncate block max-w-[140px]">
+                          {msg.customerName}
+                        </span>
+                        <span className="text-[10px] text-slate-500 font-mono">
+                          {msg.connectionType} &bull; {msg.senderId}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-2 px-3">
+                        <span className="font-bold text-slate-800">
+                          {msg.destinationNumber}
+                        </span>
+                        <span className="block text-[10px] text-slate-500">
+                          {msg.operator}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-2 px-3">
+                        <span className="text-slate-800 font-medium">
+                          {msg.supplierName}
+                        </span>
+                        <span className="block text-[10px] text-blue-600 font-bold">
+                          {msg.supplierMessageId}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-2 px-3">
+                        <StatusBadge status={msg.deliveryStatus} />
+                      </TableCell>
+                      <TableCell className="py-2 px-3 text-right">
+                        <Button
+                          onClick={() => setSelectedMessage(msg)}
+                          variant="ghost-primary"
+                          size="xs"
+                        >
+                          Inspect
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
               </TableBody>
             </Table>
           </div>
@@ -714,34 +690,44 @@ export default function DashboardPage() {
           </div>
 
           <div className="p-3 divide-y divide-slate-100 overflow-y-auto navy-scroll flex-1 max-h-[380px]">
-            {systemEvents.slice(0, 6).map((evt) => (
-              <div key={evt.id} className="py-2.5 first:pt-0 last:pb-0">
-                <div className="flex items-center justify-between text-[11px] mb-1 font-mono">
-                  <span
-                    className={`font-semibold px-1.5 py-0.2 rounded text-[10px] ${
-                      evt.category === "SMPP"
-                        ? "bg-blue-100 text-blue-800"
-                        : evt.category === "Routing"
-                          ? "bg-indigo-100 text-indigo-800"
-                          : evt.category === "Supplier"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-slate-100 text-slate-800"
-                    }`}
-                  >
-                    {evt.category}
-                  </span>
-                  <span className="text-slate-400 text-[10px]">
-                    {evt.timestamp.slice(11, 19)}
-                  </span>
-                </div>
-                <h4 className="text-xs font-semibold text-slate-800 leading-tight">
-                  {evt.title}
-                </h4>
-                <p className="text-[11px] text-slate-500 mt-0.5 leading-normal">
-                  {evt.description}
-                </p>
+            {systemEvents.length === 0 ? (
+              <div className="p-4 text-center text-xs text-slate-500 font-mono">
+                No system operations events logged yet.
               </div>
-            ))}
+            ) : (
+              systemEvents.slice(0, 6).map((evt) => (
+                <div key={evt.id} className="py-2.5 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between text-[11px] mb-1 font-mono">
+                    <span
+                      className={`font-semibold px-1.5 py-0.2 rounded text-[10px] ${
+                        evt.category === "SMPP"
+                          ? "bg-blue-100 text-blue-800"
+                          : evt.category === "Routing"
+                            ? "bg-indigo-100 text-indigo-800"
+                            : evt.category === "Supplier"
+                              ? "bg-amber-100 text-amber-800"
+                              : evt.category === "Security"
+                                ? "bg-rose-100 text-rose-800"
+                                : evt.category === "Billing"
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : "bg-slate-100 text-slate-800"
+                      }`}
+                    >
+                      {evt.category}
+                    </span>
+                    <span className="text-slate-400 text-[10px]">
+                      {evt.timestamp.slice(11, 19)}
+                    </span>
+                  </div>
+                  <h4 className="text-xs font-semibold text-slate-800 leading-tight">
+                    {evt.title}
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-0.5 leading-normal">
+                    {evt.description}
+                  </p>
+                </div>
+              ))
+            )}
           </div>
         </Card>
       </div>

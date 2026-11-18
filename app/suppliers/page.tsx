@@ -423,7 +423,7 @@ export default function SuppliersPage() {
                 <TableRow>
                   <TableCell colSpan={11} className="py-8 text-center text-slate-500 font-sans">
                     <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-600" />
-                    Loading upstream carrier registry from database...
+                    Loading upstream carrier registry, please wait...
                   </TableCell>
                 </TableRow>
               ) : suppliers.length === 0 ? (

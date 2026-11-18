@@ -1,120 +1,184 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Users,
   Search,
   Plus,
-  Filter,
-  ArrowUpRight,
-  Shield,
-  Radio,
-  Terminal,
   KeyRound,
-  CheckCircle2,
+  Copy,
+  Check,
   AlertTriangle,
-  MoreVertical,
-  ExternalLink,
+  RotateCw,
+  Server,
+  Zap,
+  DollarSign,
+  ShieldAlert,
 } from "lucide-react";
-import { useAppData } from "@/lib/mock-data/store";
+import {
+  customersApi,
+  type CustomerRecord,
+  type CreateCustomerPayload,
+  type CreateApiCredentialResult,
+} from "@/lib/api-client";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { toast } from "sonner";
-import { Customer, ConnectionType, AccountStatus } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StatCard } from "@/components/ui/stat-card";
 
 export default function CustomersPage() {
-  const { customers, addCustomer, updateCustomer } = useAppData();
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    totalCustomers: 0,
+    activeCustomers: 0,
+    totalBalance: 0,
+    totalTpsCapacity: 0,
+  });
+
   const [searchTerm, setSearchTerm] = useState("");
   const [connectionFilter, setConnectionFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+
+  // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Key creation reveal modal
+  const [revealedCred, setRevealedCred] = useState<{
+    customerName: string;
+    apiKeyId: string;
+    apiSecret: string;
+  } | null>(null);
+  const [copiedSecret, setCopiedSecret] = useState(false);
 
   // Form State
-  const [formData, setFormData] = useState({
-    name: "",
-    platformName: "EJOIN EIMS Gateway v4.2",
-    code: "",
-    country: "Nepal",
+  const [formData, setFormData] = useState<CreateCustomerPayload>({
+    displayName: "",
+    companyName: "",
+    customerCode: "",
+    country: "International",
     contactPerson: "",
     email: "",
     phone: "",
-    currency: "USD",
-    connectionType: "Both" as ConnectionType,
-    maxTps: 100,
-    creditLimit: 5000,
-    balance: 1000,
-    status: "Active" as AccountStatus,
-    allowedDestinations: "Nepal (+977), India (+91)",
+    billingCurrency: "USD",
+    connectionType: "HTTP",
+    maximumTPS: 50,
+    creditLimit: 0,
+    initialBalance: 0,
+    accountStatus: "ACTIVE",
+    notes: "",
   });
 
-  const filteredCustomers = customers.filter((c) => {
-    const matchesSearch =
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.platformName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesConn = connectionFilter === "ALL" || c.connectionType === connectionFilter;
-    const matchesStatus = statusFilter === "ALL" || c.status === statusFilter;
-    return matchesSearch && matchesConn && matchesStatus;
-  });
+  const fetchCustomers = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await customersApi.list({
+        search: searchTerm || undefined,
+        connectionType: connectionFilter,
+        status: statusFilter,
+      });
 
-  const handleCreateCustomer = (e: React.FormEvent) => {
+      if (res.data) {
+        setCustomers(res.data.items || []);
+        if (res.data.stats) setStats(res.data.stats);
+      }
+    } catch (err: any) {
+      console.error("Failed to fetch customers:", err);
+      toast.error("Failed to load customers from backend API");
+    } finally {
+      setLoading(false);
+    }
+  }, [searchTerm, connectionFilter, statusFilter]);
+
+  useEffect(() => {
+    fetchCustomers();
+  }, [fetchCustomers]);
+
+  const handleCreateCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.code) {
-      toast.error("Please fill in company name and customer code");
+    if (!formData.displayName) {
+      toast.error("Please enter a customer name");
       return;
     }
 
-    addCustomer({
-      name: formData.name,
-      platformName: formData.platformName,
-      code: formData.code.toUpperCase(),
-      country: formData.country,
-      contactPerson: formData.contactPerson || "Lead Engineer",
-      email: formData.email || `noc@${formData.code.toLowerCase()}.com`,
-      phone: formData.phone || "+977-9800000000",
-      currency: formData.currency,
-      connectionType: formData.connectionType,
-      maxTps: Number(formData.maxTps) || 100,
-      creditLimit: Number(formData.creditLimit) || 5000,
-      balance: Number(formData.balance) || 0,
-      status: formData.status,
-      allowedDestinations: formData.allowedDestinations.split(",").map((s) => s.trim()),
-    });
-
-    toast.success(`Customer ${formData.name} added successfully!`, {
-      description: `Assigned ID and initialized wallet balance of ${formatCurrency(formData.balance)}`,
-    });
-    setIsAddModalOpen(false);
-    setFormData({
-      name: "",
-      platformName: "EJOIN EIMS Gateway v4.2",
-      code: "",
-      country: "Nepal",
-      contactPerson: "",
-      email: "",
-      phone: "",
-      currency: "USD",
-      connectionType: "Both",
-      maxTps: 100,
-      creditLimit: 5000,
-      balance: 1000,
-      status: "Active",
-      allowedDestinations: "Nepal (+977), India (+91)",
-    });
+    try {
+      setIsSubmitting(true);
+      const res = await customersApi.create(formData);
+      toast.success(`Customer ${res.data?.displayName} provisioned successfully!`, {
+        description: `Customer Code: ${res.data?.customerCode}`,
+      });
+      setIsAddModalOpen(false);
+      setFormData({
+        displayName: "",
+        companyName: "",
+        customerCode: "",
+        country: "International",
+        contactPerson: "",
+        email: "",
+        phone: "",
+        billingCurrency: "USD",
+        connectionType: "HTTP",
+        maximumTPS: 50,
+        creditLimit: 0,
+        initialBalance: 0,
+        accountStatus: "ACTIVE",
+        notes: "",
+      });
+      fetchCustomers();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to create customer");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleToggleStatus = (id: string, currentStatus: AccountStatus) => {
-    const nextStatus: AccountStatus = currentStatus === "Active" ? "Suspended" : "Active";
-    updateCustomer(id, { status: nextStatus });
-    toast.info(`Customer status updated to ${nextStatus}`);
+  const handleToggleStatus = async (cust: CustomerRecord) => {
+    const nextStatus = cust.accountStatus === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
+    try {
+      await customersApi.toggleStatus(cust.id, nextStatus as any);
+      toast.info(`Account status updated to ${nextStatus}`);
+      setCustomers((prev) =>
+        prev.map((c) => (c.id === cust.id ? { ...c, accountStatus: nextStatus as any } : c))
+      );
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update account status");
+    }
+  };
+
+  const handleGenerateKey = async (cust: CustomerRecord) => {
+    try {
+      const res = await customersApi.createApiCredential(cust.id, {
+        name: "Web Console Provisioned Key",
+        environment: "live",
+      });
+
+      if (res.data) {
+        setRevealedCred({
+          customerName: cust.displayName,
+          apiKeyId: res.data.credential.apiKeyId,
+          apiSecret: res.data.apiSecret,
+        });
+        toast.success(`API key generated for ${cust.displayName}`);
+        fetchCustomers();
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to generate API credentials");
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedSecret(true);
+    toast.success("API Secret copied to clipboard!");
+    setTimeout(() => setCopiedSecret(false), 2000);
   };
 
   return (
@@ -127,21 +191,56 @@ export default function CustomersPage() {
               Wholesale Customer Management
             </h1>
             <span className="text-[10px] font-mono font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded uppercase">
-              {customers.length} Downstream Operators
+              {stats.totalCustomers} Provisioned Accounts
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Manage SMS gateway operators, EJOIN EIMS nodes, aggregators, and wholesale resellers
+            Manage SMS gateway customers, EJOIN EIMS clients, aggregators, and wholesale API tenants
           </p>
         </div>
 
-        <Button
-          onClick={() => setIsAddModalOpen(true)}
-          size="sm" className="self-start sm:self-auto"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Provision New Customer</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button onClick={fetchCustomers} disabled={loading} variant="outline" size="sm">
+            <RotateCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+          <Button onClick={() => setIsAddModalOpen(true)} size="sm">
+            <Plus className="w-3.5 h-3.5 mr-1" />
+            <span>Provision Customer</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* KPI Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <StatCard
+          title="Total Customers"
+          value={stats.totalCustomers.toString()}
+          subtitle="Provisioned Tenants"
+          icon={Users}
+          highlightColor="blue"
+        />
+        <StatCard
+          title="Active Accounts"
+          value={`${stats.activeCustomers} / ${stats.totalCustomers}`}
+          subtitle="Terminating SMS"
+          icon={Server}
+          highlightColor="emerald"
+        />
+        <StatCard
+          title="Total Deposits"
+          value={formatCurrency(stats.totalBalance, "USD")}
+          subtitle="Customer Prepaid Funds"
+          icon={DollarSign}
+          highlightColor="emerald"
+        />
+        <StatCard
+          title="Total TPS Capacity"
+          value={`${stats.totalTpsCapacity} TPS`}
+          subtitle="Provisioned Concurrency"
+          icon={Zap}
+          highlightColor="purple"
+        />
       </div>
 
       {/* Filter and Search Bar */}
@@ -150,7 +249,7 @@ export default function CustomersPage() {
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
           <Input
             type="text"
-            placeholder="Search by company, code, EJOIN platform..."
+            placeholder="Search by customer name, code, contact..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-8 pr-3 font-mono"
@@ -166,9 +265,9 @@ export default function CustomersPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All Protocols</SelectItem>
-                <SelectItem value="SMPP">SMPP Server Only</SelectItem>
                 <SelectItem value="HTTP">HTTP API Only</SelectItem>
-                <SelectItem value="Both">Both (SMPP & HTTP)</SelectItem>
+                <SelectItem value="SMPP">SMPP Server Only</SelectItem>
+                <SelectItem value="BOTH">Both (HTTP & SMPP)</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -181,9 +280,9 @@ export default function CustomersPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">All Statuses</SelectItem>
-                <SelectItem value="Active">Active</SelectItem>
-                <SelectItem value="Suspended">Suspended</SelectItem>
-                <SelectItem value="Rate Limited">Rate Limited</SelectItem>
+                <SelectItem value="ACTIVE">Active</SelectItem>
+                <SelectItem value="SUSPENDED">Suspended</SelectItem>
+                <SelectItem value="INACTIVE">Inactive</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -196,55 +295,61 @@ export default function CustomersPage() {
           <Table className="w-full text-xs text-left">
             <TableHeader className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
               <TableRow>
-                <TableHead className="py-2.5 px-3">Customer ID & Code</TableHead>
-                <TableHead className="py-2.5 px-3">Company & Platform</TableHead>
+                <TableHead className="py-2.5 px-3">Customer Code</TableHead>
+                <TableHead className="py-2.5 px-3 font-sans">Customer / Company</TableHead>
                 <TableHead className="py-2.5 px-3">Country</TableHead>
-                <TableHead className="py-2.5 px-3">Connection</TableHead>
-                <TableHead className="py-2.5 px-3">Active Binds</TableHead>
-                <TableHead className="py-2.5 px-3">Live TPS / Max</TableHead>
-                <TableHead className="py-2.5 px-3">Total SMS</TableHead>
-                <TableHead className="py-2.5 px-3">Balance / Credit Limit</TableHead>
+                <TableHead className="py-2.5 px-3">Protocol</TableHead>
+                <TableHead className="py-2.5 px-3">Max TPS</TableHead>
+                <TableHead className="py-2.5 px-3">Wallet Balance</TableHead>
+                <TableHead className="py-2.5 px-3">Credit Limit</TableHead>
+                <TableHead className="py-2.5 px-3">API Keys</TableHead>
                 <TableHead className="py-2.5 px-3">Status</TableHead>
-                <TableHead className="py-2.5 px-3 text-right">Actions</TableHead>
+                <TableHead className="py-2.5 px-3 text-right font-sans">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100 font-mono text-[11px]">
-              {filteredCustomers.length === 0 ? (
+              {loading && customers.length === 0 ? (
+                [1, 2, 3].map((i) => (
+                  <TableRow key={i}>
+                    <TableCell colSpan={10} className="py-4 text-center">
+                      <div className="h-4 bg-slate-100 animate-pulse rounded w-3/4 mx-auto" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : customers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="text-center py-8 text-slate-400 font-mono">
+                  <TableCell colSpan={10} className="text-center py-12 text-slate-400 font-mono">
+                    <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                     No wholesale customers match the query.
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredCustomers.map((cust) => (
+                customers.map((cust) => (
                   <TableRow key={cust.id} className="hover:bg-slate-50/80 transition">
-                    <TableCell className="py-2.5 px-3">
-                      <Link
-                        href={`/customers/${cust.id}`}
-                        className="font-bold text-blue-600 hover:underline block"
-                      >
-                        {cust.id}
+                    <TableCell className="py-2.5 px-3 font-bold text-blue-600">
+                      <Link href={`/customers/${cust.id}`} className="hover:underline">
+                        {cust.customerCode}
                       </Link>
-                      <span className="text-[10px] text-slate-400 block">{cust.code}</span>
                     </TableCell>
+
                     <TableCell className="py-2.5 px-3 font-sans">
                       <Link
                         href={`/customers/${cust.id}`}
-                        className="font-semibold text-slate-800 hover:text-blue-600"
+                        className="font-semibold text-slate-900 hover:text-blue-600 block"
                       >
-                        {cust.name}
+                        {cust.displayName}
                       </Link>
                       <span className="block text-[10px] text-slate-400 font-mono">
-                        {cust.platformName}
+                        {cust.companyName || cust.displayName}
                       </span>
                     </TableCell>
-                    <TableCell className="py-2.5 px-3 text-slate-700">
-                      {cust.country}
-                    </TableCell>
+
+                    <TableCell className="py-2.5 px-3 text-slate-700">{cust.country}</TableCell>
+
                     <TableCell className="py-2.5 px-3">
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                          cust.connectionType === "Both"
+                          cust.connectionType === "BOTH"
                             ? "bg-purple-100 text-purple-800"
                             : cust.connectionType === "SMPP"
                             ? "bg-blue-100 text-blue-800"
@@ -254,47 +359,53 @@ export default function CustomersPage() {
                         {cust.connectionType}
                       </span>
                     </TableCell>
+
                     <TableCell className="py-2.5 px-3">
-                      {cust.activeSmppSessions > 0 ? (
-                        <span className="text-emerald-600 font-bold flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 status-pulse-green"></span>
-                          {cust.activeSmppSessions} Binds
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">0 Binds</span>
-                      )}
+                      <strong className="text-slate-900">{cust.maximumTPS}</strong>
+                      <span className="text-slate-400 text-[10px]"> TPS</span>
                     </TableCell>
+
+                    <TableCell className="py-2.5 px-3 font-bold text-slate-900">
+                      {formatCurrency(cust.walletBalance, cust.billingCurrency)}
+                    </TableCell>
+
+                    <TableCell className="py-2.5 px-3 text-slate-600">
+                      {formatCurrency(cust.creditLimit, cust.billingCurrency)}
+                    </TableCell>
+
                     <TableCell className="py-2.5 px-3">
-                      <strong className="text-slate-900">{cust.currentTps}</strong>
-                      <span className="text-slate-400 text-[10px]"> / {cust.maxTps} TPS</span>
+                      <span className="text-slate-700 font-semibold">
+                        {cust.apiCredentials?.length || 0} Key{cust.apiCredentials?.length === 1 ? "" : "s"}
+                      </span>
                     </TableCell>
-                    <TableCell className="py-2.5 px-3 text-slate-700">
-                      {formatNumber(cust.totalSms)}
-                    </TableCell>
+
                     <TableCell className="py-2.5 px-3">
-                      <div className="font-bold text-slate-900">
-                        {formatCurrency(cust.balance, cust.currency)}
-                      </div>
-                      <div className="text-[10px] text-slate-400">
-                        Limit: {formatCurrency(cust.creditLimit, cust.currency)}
-                      </div>
+                      <StatusBadge status={cust.accountStatus} />
                     </TableCell>
-                    <TableCell className="py-2.5 px-3">
-                      <StatusBadge status={cust.status} />
-                    </TableCell>
-                    <TableCell className="py-2.5 px-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+
+                    <TableCell className="py-2.5 px-3 text-right font-sans">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          onClick={() => handleGenerateKey(cust)}
+                          variant="outline"
+                          size="xs"
+                          title="Generate API Key & Secret"
+                          className="text-[10px]"
+                        >
+                          <KeyRound className="w-3 h-3 mr-1" />
+                          <span>+Key</span>
+                        </Button>
                         <Button asChild variant="ghost-primary" size="xs">
-                          <Link href={`/customers/${cust.id}`}>
-                            Details
-                          </Link>
+                          <Link href={`/customers/${cust.id}`}>Manage</Link>
                         </Button>
                         <Button
-                          onClick={() => handleToggleStatus(cust.id, cust.status)}
-                          variant="ghost" size="xs"
+                          onClick={() => handleToggleStatus(cust)}
+                          variant="ghost"
+                          size="xs"
+                          className={cust.accountStatus === "ACTIVE" ? "text-rose-600" : "text-emerald-600"}
                           title="Toggle Account Status"
                         >
-                          {cust.status === "Active" ? "Suspend" : "Activate"}
+                          {cust.accountStatus === "ACTIVE" ? "Suspend" : "Activate"}
                         </Button>
                       </div>
                     </TableCell>
@@ -306,56 +417,111 @@ export default function CustomersPage() {
         </div>
       </Card>
 
+      {/* One-Time API Key Reveal Modal */}
+      {revealedCred && (
+        <Modal
+          isOpen={true}
+          onClose={() => setRevealedCred(null)}
+          title="New HTTP API Credential Generated"
+          subtitle={`Provisioned for wholesale customer: ${revealedCred.customerName}`}
+          maxWidth="lg"
+        >
+          <div className="space-y-4 text-xs font-mono">
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-md text-amber-900 text-[11px] flex gap-2">
+              <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <strong>IMPORTANT – ONE-TIME DISPLAY:</strong> The API Secret below is hashed in the database and cannot be retrieved again. Copy and deliver it securely to the customer.
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-slate-500 text-[11px] block">API Key ID (Public Identifier):</label>
+              <div className="p-2 bg-slate-100 rounded border border-slate-200 text-slate-800 select-all">
+                {revealedCred.apiKeyId}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-slate-500 text-[11px] block">API Secret (Bearer Token):</label>
+              <div className="p-2 bg-slate-900 text-emerald-400 rounded border border-slate-800 flex items-center justify-between select-all">
+                <span className="truncate pr-2">{revealedCred.apiSecret}</span>
+                <Button
+                  onClick={() => copyToClipboard(revealedCred.apiSecret)}
+                  variant="dark"
+                  size="xs"
+                  className="bg-slate-800 hover:bg-slate-700 text-white shrink-0"
+                >
+                  {copiedSecret ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+                  {copiedSecret ? "Copied" : "Copy Secret"}
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-slate-500 text-[11px] block">Usage Example (HTTP Header):</label>
+              <div className="p-2 bg-slate-50 rounded border border-slate-200 text-slate-700 text-[10px]">
+                <code>Authorization: Bearer {revealedCred.apiSecret}</code>
+              </div>
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <Button onClick={() => setRevealedCred(null)} variant="dark" size="sm">
+                Done & Close
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {/* Add Customer Modal */}
       <Modal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         title="Provision Wholesale Gateway Customer"
-        subtitle="Registers an upstream/downstream telecom account for SMPP bind or HTTP API termination"
+        subtitle="Registers an upstream/downstream telecom account for HTTP API or SMPP termination"
         maxWidth="xl"
       >
         <form onSubmit={handleCreateCustomer} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Company Name *</label>
+              <label className="block text-slate-600 font-semibold mb-1">Customer / Brand Name *</label>
               <Input
                 type="text"
-                placeholder="e.g. Kathmandu Telecom Gateway"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="e.g. Aryan / EIMS Wholesale Node"
+                value={formData.displayName}
+                onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
                 className="w-full"
                 required
               />
             </div>
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Customer Code *</label>
+              <label className="block text-slate-600 font-semibold mb-1">Customer Code (Auto if empty)</label>
               <Input
                 type="text"
-                placeholder="e.g. KTM_GW"
-                value={formData.code}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                placeholder="e.g. CUST-ARYAN-01"
+                value={formData.customerCode}
+                onChange={(e) => setFormData({ ...formData, customerCode: e.target.value.toUpperCase() })}
                 className="w-full uppercase font-mono"
-                required
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Downstream Platform</label>
+              <label className="block text-slate-600 font-semibold mb-1">Company / Legal Name</label>
               <Input
                 type="text"
-                placeholder="e.g. EJOIN EIMS v4.2.8 / Kannel"
-                value={formData.platformName}
-                onChange={(e) => setFormData({ ...formData, platformName: e.target.value })}
+                placeholder="e.g. Aryan Telecom Solutions"
+                value={formData.companyName || ""}
+                onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
                 className="w-full"
               />
             </div>
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Country / Headquarters</label>
+              <label className="block text-slate-600 font-semibold mb-1">Country</label>
               <Input
                 type="text"
-                placeholder="e.g. Nepal"
+                placeholder="e.g. Nepal / Bangladesh / International"
                 value={formData.country}
                 onChange={(e) => setFormData({ ...formData, country: e.target.value })}
                 className="w-full"
@@ -368,18 +534,18 @@ export default function CustomersPage() {
               <label className="block text-slate-600 font-semibold mb-1">Contact Person</label>
               <Input
                 type="text"
-                placeholder="Ramesh Sharma"
-                value={formData.contactPerson}
+                placeholder="e.g. Aryan Sharma"
+                value={formData.contactPerson || ""}
                 onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
                 className="w-full"
               />
             </div>
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">NOC Email</label>
+              <label className="block text-slate-600 font-semibold mb-1">NOC / Billing Email</label>
               <Input
                 type="email"
-                placeholder="noc@operator.com"
-                value={formData.email}
+                placeholder="aryan@operator.com"
+                value={formData.email || ""}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className="w-full"
               />
@@ -388,8 +554,8 @@ export default function CustomersPage() {
               <label className="block text-slate-600 font-semibold mb-1">Phone / WhatsApp</label>
               <Input
                 type="text"
-                placeholder="+977-9801234567"
-                value={formData.phone}
+                placeholder="+977-9800000000"
+                value={formData.phone || ""}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 className="w-full"
               />
@@ -399,69 +565,101 @@ export default function CustomersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Connection Protocol</label>
-              <Select value={formData.connectionType} onValueChange={(v) => setFormData({ ...formData, connectionType: v as ConnectionType })}>
-                <SelectTrigger className="w-full font-mono">
+              <Select
+                value={formData.connectionType}
+                onValueChange={(v: any) => setFormData({ ...formData, connectionType: v })}
+              >
+                <SelectTrigger className="w-full h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Both">Both (SMPP & HTTP)</SelectItem>
-                  <SelectItem value="SMPP">SMPP Server Only</SelectItem>
-                  <SelectItem value="HTTP">HTTP API Only</SelectItem>
+                  <SelectItem value="HTTP">HTTP REST API</SelectItem>
+                  <SelectItem value="SMPP">SMPP Server</SelectItem>
+                  <SelectItem value="BOTH">Both (HTTP & SMPP)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Max TPS Ceiling</label>
+              <label className="block text-slate-600 font-semibold mb-1">Billing Currency</label>
+              <Select
+                value={formData.billingCurrency}
+                onValueChange={(v) => setFormData({ ...formData, billingCurrency: v })}
+              >
+                <SelectTrigger className="w-full h-8 font-mono">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="USD">USD ($)</SelectItem>
+                  <SelectItem value="BDT">BDT (Tk)</SelectItem>
+                  <SelectItem value="EUR">EUR (€)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Provisioned Max TPS</label>
               <Input
                 type="number"
-                value={formData.maxTps}
-                onChange={(e) => setFormData({ ...formData, maxTps: Number(e.target.value) })}
+                min={1}
+                max={2000}
+                value={formData.maximumTPS}
+                onChange={(e) => setFormData({ ...formData, maximumTPS: Number(e.target.value) })}
                 className="w-full font-mono"
               />
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Credit Limit ($)</label>
+              <label className="block text-slate-600 font-semibold mb-1">Initial Credit Limit ($)</label>
               <Input
                 type="number"
+                min={0}
                 value={formData.creditLimit}
                 onChange={(e) => setFormData({ ...formData, creditLimit: Number(e.target.value) })}
                 className="w-full font-mono"
               />
             </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Initial Prepaid Deposit ($)</label>
+              <Input
+                type="number"
+                min={0}
+                value={formData.initialBalance}
+                onChange={(e) => setFormData({ ...formData, initialBalance: Number(e.target.value) })}
+                className="w-full font-mono"
+              />
+            </div>
           </div>
 
           <div>
-            <label className="block text-slate-600 font-semibold mb-1">Initial Wallet Prepay Deposit ($)</label>
-            <Input
-              type="number"
-              value={formData.balance}
-              onChange={(e) => setFormData({ ...formData, balance: Number(e.target.value) })}
-              className="w-full font-mono"
-            />
-          </div>
-
-          <div>
-            <label className="block text-slate-600 font-semibold mb-1">Allowed Destinations (Comma-separated)</label>
+            <label className="block text-slate-600 font-semibold mb-1">Administrative Notes</label>
             <Input
               type="text"
-              value={formData.allowedDestinations}
-              onChange={(e) => setFormData({ ...formData, allowedDestinations: e.target.value })}
-              className="w-full font-mono"
+              placeholder="e.g. Provisioned for EJOIN gateway termination."
+              value={formData.notes || ""}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              className="w-full"
             />
           </div>
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
             <Button
               type="button"
+              variant="outline"
               onClick={() => setIsAddModalOpen(false)}
-              variant="ghost"
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-            >
-              Confirm Provisioning
+            <Button type="submit" variant="dark" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <RotateCw className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                  Provisioning...
+                </>
+              ) : (
+                "Provision Customer"
+              )}
             </Button>
           </div>
         </form>

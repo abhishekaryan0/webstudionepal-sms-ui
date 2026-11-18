@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -36,9 +36,12 @@ import {
   Sliders,
   PanelLeftClose,
   PanelLeftOpen,
+  Hash,
+  BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppData } from "@/lib/mock-data/store";
+import { monitoringApi } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -57,10 +60,21 @@ interface NavSection {
 
 export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed: (val: boolean) => void }) {
   const pathname = usePathname();
-  const { smppSessions, suppliers, fraudAlerts, messages } = useAppData();
+  const { smppSessions, suppliers, messages } = useAppData();
+  const [flaggedFrauds, setFlaggedFrauds] = useState(0);
 
   const activeBinds = smppSessions.filter((s) => s.status === "Bound").length;
-  const flaggedFrauds = fraudAlerts.filter((f) => f.status === "Flagged").length;
+
+  useEffect(() => {
+    monitoringApi
+      .getFraudAlerts()
+      .then((res) => {
+        if (res.success && Array.isArray(res.data)) {
+          setFlaggedFrauds(res.data.filter((f) => f.status === "Flagged").length);
+        }
+      })
+      .catch(() => {});
+  }, [pathname]);
 
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     "Operations Overview": true,
@@ -99,6 +113,7 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
         { name: "HTTP API Accounts", href: "/http-accounts", icon: KeyRound },
         { name: "Active Sessions", href: "/sessions", icon: Radio, badge: activeBinds, badgeColor: "bg-blue-500" },
         { name: "Customer IP Whitelist", href: "/ip-whitelist", icon: ShieldAlert },
+        { name: "Sender ID Management", href: "/sender-ids", icon: Hash },
       ],
     },
     {
@@ -121,7 +136,6 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
         { name: "Message ID Mapping", href: "/message-mapping", icon: ArrowRightLeft },
         { name: "Routing Management", href: "/routing", icon: Share2 },
         { name: "Route Groups", href: "/route-groups", icon: Network },
-        { name: "Routing Rules", href: "/routing-rules", icon: Sliders },
         { name: "Failover Config", href: "/failover", icon: AlertTriangle },
       ],
     },
@@ -164,6 +178,7 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
         { name: "Admin Users", href: "/admin-users", icon: UserCog },
         { name: "Roles & Permissions", href: "/roles-permissions", icon: Lock },
         { name: "API Configuration", href: "/api-configuration", icon: KeyRound },
+        { name: "API Documentation", href: "/docs", icon: BookOpen, badge: "v2.0", badgeColor: "bg-cyan-500" },
         { name: "System Settings", href: "/settings", icon: Settings },
         { name: "Notifications", href: "/notifications", icon: Bell },
       ],

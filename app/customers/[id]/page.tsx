@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   Users,
-  Radio,
   KeyRound,
   Terminal,
   Shield,
@@ -23,154 +22,357 @@ import {
   Globe,
   Plus,
   RefreshCw,
+  Copy,
+  Check,
+  ShieldAlert,
+  Trash2,
+  RotateCw,
   ExternalLink,
 } from "lucide-react";
-import { useAppData } from "@/lib/mock-data/store";
+import {
+  customersApi,
+  type CustomerRecord,
+  type CustomerCredentialRecord,
+} from "@/lib/api-client";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { StatCard } from "@/components/ui/stat-card";
-import { MessageDetailDrawer } from "@/components/switching/message-detail-drawer";
 import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatNumber, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
-import { SmsMessage } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function CustomerDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const customerId = params?.id as string;
+  const customerId = (params?.id as string) || "";
 
-  const {
-    customers,
-    smppAccounts,
-    smppSessions,
-    httpAccounts,
-    messages,
-    dlrRecords,
-    wallets,
-    transactions,
-    customerPricing,
-    routingRules,
-    smppLogs,
-    disconnectSmppSession,
-    regenerateApiKey,
-    adjustWalletBalance,
-  } = useAppData();
-
-  const customer = customers.find((c) => c.id === customerId) || customers[0];
+  const [customer, setCustomer] = useState<CustomerRecord | null>(null);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string>("overview");
-  const [selectedMessage, setSelectedMessage] = useState<SmsMessage | null>(null);
+
+  // Sub-data states
+  const [credentials, setCredentials] = useState<CustomerCredentialRecord[]>([]);
+  const [traffic, setTraffic] = useState<{ totalSent: number; statusCounts: any; messages: any[] }>({
+    totalSent: 0,
+    statusCounts: {},
+    messages: [],
+  });
+  const [walletData, setWalletData] = useState<{
+    balance: number;
+    currency: string;
+    creditLimit: number;
+    transactions: any[];
+  }>({
+    balance: 0,
+    currency: "USD",
+    creditLimit: 0,
+    transactions: [],
+  });
+  const [logs, setLogs] = useState<{ requestLogs: any[]; auditLogs: any[] }>({
+    requestLogs: [],
+    auditLogs: [],
+  });
 
   // Modals
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
-  const [walletAmount, setWalletAmount] = useState(1000);
-  const [walletReason, setWalletReason] = useState("Wholesale prepayment top-up");
+  const [walletForm, setWalletForm] = useState({
+    type: "DEPOSIT" as "DEPOSIT" | "REFUND" | "CREDIT_ADJUSTMENT",
+    amount: 100,
+    description: "Prepayment top-up",
+  });
 
-  // Interconnected filtered records for this customer
-  const custSmppAccounts = smppAccounts.filter((a) => a.customerId === customer.id);
-  const custSessions = smppSessions.filter((s) => s.customerId === customer.id);
-  const custHttpAccounts = httpAccounts.filter((h) => h.customerId === customer.id);
-  const custMessages = messages.filter((m) => m.customerId === customer.id);
-  const custDlr = dlrRecords.filter((d) => d.customerId === customer.id);
-  const custWallet = wallets.find((w) => w.customerId === customer.id);
-  const custTransactions = transactions.filter((t) => t.customerId === customer.id);
-  const custPricing = customerPricing.filter((p) => p.customerId === customer.id);
-  const custLogs = smppLogs.filter((l) => l.customerId === customer.id);
+  const [isAddIpModalOpen, setIsAddIpModalOpen] = useState(false);
+  const [ipForm, setIpForm] = useState({ ipAddress: "", description: "Production Gateway Node" });
+
+  const [isRateModalOpen, setIsRateModalOpen] = useState(false);
+  const [rateForm, setRateForm] = useState({ country: "Nepal", prefix: "977", rate: 0.0095, currency: "USD" });
+
+  // Key generation reveal modal
+  const [revealedKey, setRevealedKey] = useState<{ apiKeyId: string; apiSecret: string } | null>(null);
+  const [copiedKey, setCopiedKey] = useState(false);
+
+  const fetchCustomer = useCallback(async () => {
+    if (!customerId) return;
+    try {
+      setLoading(true);
+      const res = await customersApi.getById(customerId);
+      if (res.data) {
+        setCustomer(res.data);
+        setCredentials(res.data.apiCredentials || []);
+      }
+    } catch (err: any) {
+      toast.error("Customer not found or failed to load");
+      router.push("/customers");
+    } finally {
+      setLoading(false);
+    }
+  }, [customerId, router]);
+
+  const loadTabData = useCallback(
+    async (tab: string) => {
+      if (!customerId) return;
+      try {
+        if (tab === "traffic") {
+          const res = await customersApi.getTraffic(customerId);
+          if (res.data) setTraffic(res.data);
+        } else if (tab === "wallet") {
+          const res = await customersApi.getWallet(customerId);
+          if (res.data) setWalletData(res.data);
+        } else if (tab === "logs") {
+          const res = await customersApi.getLogs(customerId);
+          if (res.data) setLogs(res.data);
+        } else if (tab === "http") {
+          const res = await customersApi.listApiCredentials(customerId);
+          if (res.data) setCredentials(res.data);
+        }
+      } catch (err) {
+        console.error("Tab data load error:", err);
+      }
+    },
+    [customerId]
+  );
+
+  useEffect(() => {
+    fetchCustomer();
+  }, [fetchCustomer]);
+
+  useEffect(() => {
+    loadTabData(activeTab);
+  }, [activeTab, loadTabData]);
+
+  const handleGenerateKey = async () => {
+    if (!customer) return;
+    try {
+      const res = await customersApi.createApiCredential(customer.id, {
+        name: `Key generated ${new Date().toLocaleDateString()}`,
+        environment: "live",
+      });
+      if (res.data) {
+        setRevealedKey({
+          apiKeyId: res.data.credential.apiKeyId,
+          apiSecret: res.data.apiSecret,
+        });
+        toast.success("API key generated successfully!");
+        loadTabData("http");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to generate key");
+    }
+  };
+
+  const handleRevokeKey = async (credId: string) => {
+    if (!customer) return;
+    if (!confirm("Are you sure you want to revoke this API credential? Immediate cutoff applies.")) return;
+    try {
+      await customersApi.revokeApiCredential(customer.id, credId);
+      toast.success("API key revoked");
+      loadTabData("http");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to revoke key");
+    }
+  };
+
+  const handleRotateKey = async (credId: string) => {
+    if (!customer) return;
+    if (!confirm("Rotate this API credential? The previous key will be immediately revoked.")) return;
+    try {
+      const res = await customersApi.rotateApiCredential(customer.id, credId);
+      if (res.data) {
+        setRevealedKey({
+          apiKeyId: res.data.credential.apiKeyId,
+          apiSecret: res.data.apiSecret,
+        });
+        toast.success("API key rotated. Save the new secret.");
+        loadTabData("http");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to rotate key");
+    }
+  };
+
+  const handleWalletAdjust = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customer) return;
+    try {
+      await customersApi.adjustWallet(customer.id, {
+        type: walletForm.type,
+        amount: Number(walletForm.amount),
+        description: walletForm.description,
+      });
+      toast.success("Wallet adjustment applied successfully!");
+      setIsWalletModalOpen(false);
+      fetchCustomer();
+      loadTabData("wallet");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to adjust wallet");
+    }
+  };
+
+  const handleAddIp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customer || !ipForm.ipAddress) return;
+    try {
+      await customersApi.addAllowedIp(customer.id, ipForm);
+      toast.success(`IP ${ipForm.ipAddress} added to whitelist`);
+      setIsAddIpModalOpen(false);
+      setIpForm({ ipAddress: "", description: "Gateway Node" });
+      fetchCustomer();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to add IP");
+    }
+  };
+
+  const handleRemoveIp = async (ipId: string) => {
+    if (!customer) return;
+    try {
+      await customersApi.removeAllowedIp(customer.id, ipId);
+      toast.success("IP removed from whitelist");
+      fetchCustomer();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to remove IP");
+    }
+  };
+
+  const handleSetRate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customer) return;
+    try {
+      await customersApi.setRate(customer.id, {
+        country: rateForm.country,
+        prefix: rateForm.prefix,
+        rate: Number(rateForm.rate),
+        currency: rateForm.currency,
+      });
+      toast.success("Custom rate assigned successfully");
+      setIsRateModalOpen(false);
+      fetchCustomer();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to set rate");
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedKey(true);
+    toast.success("Copied to clipboard!");
+    setTimeout(() => setCopiedKey(false), 2000);
+  };
+
+  if (loading || !customer) {
+    return (
+      <div className="p-8 space-y-4">
+        <div className="h-6 bg-slate-200 animate-pulse rounded w-1/4" />
+        <div className="grid grid-cols-4 gap-3">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-24 bg-slate-100 animate-pulse rounded" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   const tabs = [
     { id: "overview", label: "1. Overview", icon: Users },
-    { id: "connectivity", label: "2. Connectivity", icon: Globe },
-    { id: "smpp", label: "3. SMPP Accounts", icon: Terminal, count: custSmppAccounts.length },
-    { id: "http", label: "4. HTTP Accounts", icon: KeyRound, count: custHttpAccounts.length },
-    { id: "sessions", label: "5. Active Sessions", icon: Radio, count: custSessions.filter(s => s.status === "Bound").length },
-    { id: "routing", label: "6. Routing", icon: Activity },
-    { id: "pricing", label: "7. Pricing", icon: FileSpreadsheet },
-    { id: "traffic", label: "8. SMS Traffic", icon: Layers, count: custMessages.length },
-    { id: "dlr", label: "9. Delivery Reports", icon: FileText },
-    { id: "wallet", label: "10. Wallet & Ledger", icon: Wallet },
-    { id: "logs", label: "11. Logs", icon: History },
+    { id: "http", label: "2. HTTP API Keys", icon: KeyRound, count: credentials.length },
+    { id: "config", label: "3. API Whitelist & TPS", icon: Shield },
+    { id: "pricing", label: "4. Pricing & Rates", icon: FileSpreadsheet, count: customer.rates?.length || 0 },
+    { id: "traffic", label: "5. SMS Traffic", icon: Layers },
+    { id: "wallet", label: "6. Wallet & Ledger", icon: Wallet },
+    { id: "logs", label: "7. Logs & Audit", icon: History },
   ];
-
-  const handleWalletAdjust = (e: React.FormEvent) => {
-    e.preventDefault();
-    adjustWalletBalance(customer.id, Number(walletAmount), "Credit Deposit", walletReason);
-    toast.success(`Deposited ${formatCurrency(Number(walletAmount))} to ${customer.name}`);
-    setIsWalletModalOpen(false);
-  };
-
-  const handleDisconnectSession = (sessionId: string) => {
-    disconnectSmppSession(sessionId);
-    toast.warning(`Terminated bind session ${sessionId}`);
-  };
-
-  const handleRegenKey = (id: string) => {
-    const newKey = regenerateApiKey(id);
-    toast.success("Generated new API secret key", { description: newKey });
-  };
 
   return (
     <div className="space-y-5">
-      {/* Back button & Customer Header */}
-      <div className="flex flex-col gap-2">
-        <Link
-          href="/customers"
-          className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 font-mono"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to All Customers
-        </Link>
-
-        <Card className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-lg font-mono">
-              {customer.code.slice(0, 2)}
+      {/* Back Button & Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/customers"
+            className="p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+                {customer.displayName}
+              </h1>
+              <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                {customer.customerCode}
+              </span>
+              <StatusBadge status={customer.accountStatus} />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-slate-900">{customer.name}</h1>
-                <StatusBadge status={customer.status} />
-                <span className="text-xs font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200 font-semibold">
-                  {customer.id}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 font-mono mt-0.5 flex flex-wrap items-center gap-3">
-                <span>Platform: <strong className="text-slate-700">{customer.platformName}</strong></span>
-                <span>&bull;</span>
-                <span>Country: <strong>{customer.country}</strong></span>
-                <span>&bull;</span>
-                <span>NOC Contact: <strong>{customer.contactPerson} ({customer.email})</strong></span>
-              </p>
-            </div>
+            <p className="text-xs text-slate-500 font-mono mt-0.5">
+              {customer.companyName || customer.displayName} &bull; {customer.country} &bull; {customer.connectionType} Termination
+            </p>
           </div>
+        </div>
 
-          <div className="flex items-center gap-2 self-start md:self-auto">
-            <Button
-              onClick={() => setIsWalletModalOpen(true)}
-              variant="success" size="sm"
-            >
-              <Wallet className="w-3.5 h-3.5" />
-              <span>Add Wallet Credit</span>
-            </Button>
-          </div>
-        </Card>
+        <div className="flex items-center gap-2">
+          <Button onClick={() => setIsWalletModalOpen(true)} variant="outline" size="sm" className="text-xs">
+            <Wallet className="w-3.5 h-3.5 mr-1" />
+            <span>Top-up Wallet</span>
+          </Button>
+          <Button onClick={handleGenerateKey} variant="dark" size="sm" className="text-xs">
+            <KeyRound className="w-3.5 h-3.5 mr-1" />
+            <span>Generate API Key</span>
+          </Button>
+        </div>
       </div>
 
-      {/* 11 Tabs Navigation */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList variant="line" className="bg-white rounded-t-lg px-2 overflow-x-auto navy-scroll font-mono">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
+      {/* KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <StatCard
+          title="Available Balance"
+          value={formatCurrency(customer.walletBalance, customer.billingCurrency)}
+          subtitle={`Credit Limit: ${formatCurrency(customer.creditLimit, customer.billingCurrency)}`}
+          icon={Wallet}
+          highlightColor="emerald"
+        />
+        <StatCard
+          title="Provisioned Max TPS"
+          value={`${customer.maximumTPS} TPS`}
+          subtitle="Rate limit throttle point"
+          icon={Zap}
+          highlightColor="blue"
+        />
+        <StatCard
+          title="Connection Mode"
+          value={customer.connectionType}
+          subtitle="Downstream Interface"
+          icon={Globe}
+          highlightColor="purple"
+        />
+        <StatCard
+          title="API Keys Active"
+          value={`${credentials.filter((c) => c.status === "ACTIVE").length} Key(s)`}
+          subtitle="Provisioned HTTP Bearer"
+          icon={KeyRound}
+          highlightColor="emerald"
+        />
+      </div>
+
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v)}>
+        <TabsList className="bg-slate-100 p-1 border border-slate-200 rounded-lg flex flex-wrap gap-1">
+          {tabs.map((t) => {
+            const Icon = t.icon;
             return (
-              <TabsTrigger key={tab.id} value={tab.id}>
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span className="text-[10px] px-1.5 rounded font-mono bg-slate-100 text-slate-600 group-data-[state=active]:bg-blue-600 group-data-[state=active]:text-white">
-                    {tab.count}
+              <TabsTrigger
+                key={t.id}
+                value={t.id}
+                className="text-xs font-mono data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm px-3 py-1.5 rounded"
+              >
+                <Icon className="w-3.5 h-3.5 mr-1.5" />
+                <span>{t.label}</span>
+                {t.count !== undefined && (
+                  <span className="ml-1.5 px-1.5 py-0.2 bg-slate-200 text-slate-700 text-[10px] rounded-full">
+                    {t.count}
                   </span>
                 )}
               </TabsTrigger>
@@ -179,683 +381,697 @@ export default function CustomerDetailPage() {
         </TabsList>
       </Tabs>
 
-      {/* Tab Contents */}
-      <div className="bg-white border border-slate-200 border-t-0 rounded-b-lg p-5 shadow-xs min-h-[450px]">
-        {/* TAB 1: OVERVIEW */}
-        {activeTab === "overview" && (
-          <div className="space-y-5">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <StatCard
-                title="Current Balance"
-                value={formatCurrency(customer.balance, customer.currency)}
-                subtitle={`Limit: ${formatCurrency(customer.creditLimit, customer.currency)}`}
-                icon={Wallet}
-                highlightColor="emerald"
-              />
-              <StatCard
-                title="Active SMPP Sessions"
-                value={`${custSessions.filter(s => s.status === "Bound").length} Binds`}
-                subtitle="Port 2775 Transceiver"
-                icon={Radio}
-                highlightColor="blue"
-              />
-              <StatCard
-                title="Current TPS"
-                value={`${customer.currentTps} / ${customer.maxTps}`}
-                subtitle="Rate Limit Window"
-                icon={Zap}
-                highlightColor="amber"
-              />
-              <StatCard
-                title="Lifetime SMS Volume"
-                value={formatNumber(customer.totalSms)}
-                subtitle="Wholesale Termination"
-                icon={Layers}
-                highlightColor="purple"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3 border-t border-slate-200">
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3 font-mono text-xs">
-                <h3 className="font-bold text-slate-900 uppercase text-[11px] text-blue-600">
-                  Wholesale Gateway Profile
-                </h3>
-                <div className="space-y-1.5 text-slate-700">
-                  <div className="flex justify-between py-1 border-b border-slate-200/60">
-                    <span className="text-slate-400">Customer ID:</span>
-                    <strong className="text-slate-900">{customer.id}</strong>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200/60">
-                    <span className="text-slate-400">Account Code:</span>
-                    <strong className="text-slate-900">{customer.code}</strong>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200/60">
-                    <span className="text-slate-400">Platform Model:</span>
-                    <span>{customer.platformName}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200/60">
-                    <span className="text-slate-400">Ingress Protocols:</span>
-                    <span>{customer.connectionType}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200/60">
-                    <span className="text-slate-400">Allowed Prefixes:</span>
-                    <span>{customer.allowedDestinations.join(", ")}</span>
-                  </div>
-                  <div className="flex justify-between py-1">
-                    <span className="text-slate-400">Registered Since:</span>
-                    <span>{formatDateTime(customer.createdAt)}</span>
-                  </div>
-                </div>
+      {/* TAB 1: OVERVIEW */}
+      {activeTab === "overview" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+          <Card className="p-4 space-y-3">
+            <h3 className="font-bold text-slate-900 font-sans text-sm border-b border-slate-100 pb-2">
+              Customer Master Profile
+            </h3>
+            <div className="space-y-2 text-slate-700">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Display Name:</span>
+                <strong>{customer.displayName}</strong>
               </div>
-
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3 font-mono text-xs">
-                <h3 className="font-bold text-slate-900 uppercase text-[11px] text-emerald-600">
-                  NOC Contact & Escalation Matrix
-                </h3>
-                <div className="space-y-1.5 text-slate-700">
-                  <div className="flex justify-between py-1 border-b border-slate-200/60">
-                    <span className="text-slate-400">Lead Contact:</span>
-                    <strong>{customer.contactPerson}</strong>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200/60">
-                    <span className="text-slate-400">Operations Email:</span>
-                    <span>{customer.email}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200/60">
-                    <span className="text-slate-400">Urgent Phone:</span>
-                    <span>{customer.phone}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-slate-200/60">
-                    <span className="text-slate-400">Billing Currency:</span>
-                    <span>{customer.currency} (USD Settlements)</span>
-                  </div>
-                  <div className="flex justify-between py-1">
-                    <span className="text-slate-400">NOC SLA Level:</span>
-                    <span className="text-emerald-700 font-bold">24x7 Tier-1 Carrier SLA</span>
-                  </div>
-                </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Company Legal Name:</span>
+                <span>{customer.companyName || "-"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Customer Code:</span>
+                <span className="text-blue-600 font-bold">{customer.customerCode}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Country:</span>
+                <span>{customer.country}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Billing Currency:</span>
+                <span>{customer.billingCurrency}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Account Status:</span>
+                <StatusBadge status={customer.accountStatus} />
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Connection Protocol:</span>
+                <span className="font-bold">{customer.connectionType}</span>
               </div>
             </div>
+          </Card>
+
+          <Card className="p-4 space-y-3">
+            <h3 className="font-bold text-slate-900 font-sans text-sm border-b border-slate-100 pb-2">
+              Wholesale Gateway Interconnect
+            </h3>
+            <div className="space-y-2 text-slate-700">
+              <div className="flex justify-between">
+                <span className="text-slate-400">Maximum Provisioned TPS:</span>
+                <strong>{customer.maximumTPS} req/sec</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Rate Limit Per Minute:</span>
+                <span>{customer.apiConfiguration?.rateLimitPerMinute || customer.maximumTPS * 24} req/min</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">IP Whitelist Enforcement:</span>
+                <span className={customer.apiConfiguration?.ipWhitelistEnabled ? "text-emerald-600 font-bold" : "text-slate-500"}>
+                  {customer.apiConfiguration?.ipWhitelistEnabled ? "ENABLED" : "DISABLED (Any IP)"}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Whitelisted IPs:</span>
+                <span>{customer.allowedIps?.length || 0} address(es)</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Delivery Webhook URL:</span>
+                <span className="truncate max-w-[200px] text-slate-800">
+                  {customer.apiConfiguration?.webhookUrl || "Not configured"}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Customer Registered:</span>
+                <span>{formatDateTime(customer.createdAt)}</span>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* TAB 2: HTTP API KEYS */}
+      {activeTab === "http" && (
+        <Card className="p-4 space-y-4 font-mono text-xs">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="font-bold text-slate-900 font-sans text-sm">Customer HTTP API Credentials</h3>
+              <p className="text-[11px] text-slate-500 font-sans">
+                Each key uses SHA-256 hash verification. Secrets are displayed once and never stored plaintext in PostgreSQL.
+              </p>
+            </div>
+            <Button onClick={handleGenerateKey} variant="dark" size="xs">
+              <Plus className="w-3.5 h-3.5 mr-1" />
+              Generate API Key
+            </Button>
           </div>
-        )}
 
-        {/* TAB 2: CONNECTIVITY */}
-        {activeTab === "connectivity" && (
-          <div className="space-y-5 text-xs font-mono">
-            <div className="bg-slate-900 text-slate-200 rounded-lg p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <span className="font-bold text-white text-sm">Revox Telecom SMPP Server Ingress (Port 2775)</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">ONLINE</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div>
-                  <span className="text-slate-400 block mb-0.5">Primary SMPP Host:</span>
-                  <code className="text-blue-400 font-bold text-sm bg-slate-950 px-2 py-1 rounded block">
-                    smpp.revoxtelecom.com
-                  </code>
-                </div>
-                <div>
-                  <span className="text-slate-400 block mb-0.5">Primary SMPP Port:</span>
-                  <code className="text-emerald-400 font-bold text-sm bg-slate-950 px-2 py-1 rounded block">
-                    2775 (Cleartext / TLS Optional)
-                  </code>
-                </div>
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Supports bind_transmitter, bind_receiver, and bind_transceiver specifications (SMPP v3.4 compliant). Compatible with EJOIN EIMS, Kannel, Jasmin, and custom carrier gateways.
-              </div>
-            </div>
-
-            <Card className="p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <span className="font-bold text-slate-800 text-sm">HTTP REST Wholesale Ingress (v1)</span>
-                <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">ACTIVE</span>
-              </div>
-              <div className="space-y-2">
-                <div>
-                  <span className="text-slate-500 block mb-0.5">Send SMS Endpoint (POST):</span>
-                  <code className="text-slate-900 bg-slate-100 p-2 rounded block">
-                    https://api.revoxtelecom.com/v1/sms/send
-                  </code>
-                </div>
-                <div>
-                  <span className="text-slate-500 block mb-0.5">Customer Delivery Callback (DLR Webhook):</span>
-                  <code className="text-slate-900 bg-slate-100 p-2 rounded block">
-                    {custHttpAccounts[0]?.callbackUrl || "Not configured"}
-                  </code>
-                </div>
-              </div>
-            </Card>
-          </div>
-        )}
-
-        {/* TAB 3: SMPP ACCOUNTS */}
-        {activeTab === "smpp" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-mono font-bold text-xs uppercase text-slate-700">
-                Configured SMPP System IDs
-              </h3>
-              <Link
-                href="/smpp-accounts"
-                className="text-xs text-blue-600 font-mono hover:underline flex items-center gap-1"
-              >
-                SMPP Accounts Console &rarr;
-              </Link>
-            </div>
-
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left">
-                <TableHeader className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
+          <div className="overflow-x-auto">
+            <Table className="w-full text-left text-[11px]">
+              <TableHeader className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                <TableRow>
+                  <TableHead className="py-2 px-3">Key Name</TableHead>
+                  <TableHead className="py-2 px-3">API Key ID (Public)</TableHead>
+                  <TableHead className="py-2 px-3">Secret Mask</TableHead>
+                  <TableHead className="py-2 px-3">Status</TableHead>
+                  <TableHead className="py-2 px-3">Last Used</TableHead>
+                  <TableHead className="py-2 px-3">Created</TableHead>
+                  <TableHead className="py-2 px-3 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-slate-100">
+                {credentials.length === 0 ? (
                   <TableRow>
-                    <TableHead className="py-2.5 px-3">System ID</TableHead>
-                    <TableHead className="py-2.5 px-3">Bind Type</TableHead>
-                    <TableHead className="py-2.5 px-3">Max Sessions</TableHead>
-                    <TableHead className="py-2.5 px-3">Active Binds</TableHead>
-                    <TableHead className="py-2.5 px-3">TPS Limit</TableHead>
-                    <TableHead className="py-2.5 px-3">Allowed Source IPs</TableHead>
-                    <TableHead className="py-2.5 px-3">Status</TableHead>
+                    <TableCell colSpan={7} className="text-center py-6 text-slate-400">
+                      No API credentials provisioned for this customer yet. Click "Generate API Key" above.
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100 font-mono text-[11px]">
-                  {custSmppAccounts.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={7} className="text-center py-6 text-slate-400">
-                        No SMPP accounts configured for this customer.
+                ) : (
+                  credentials.map((c) => (
+                    <TableRow key={c.id}>
+                      <TableCell className="py-2.5 px-3 font-sans font-semibold text-slate-800">
+                        {c.name}
+                      </TableCell>
+                      <TableCell className="py-2.5 px-3 font-bold text-blue-600">
+                        {c.apiKeyId}
+                      </TableCell>
+                      <TableCell className="py-2.5 px-3 text-slate-500">
+                        {c.secretPrefix}••••••••••••
+                      </TableCell>
+                      <TableCell className="py-2.5 px-3">
+                        <StatusBadge status={c.status} />
+                      </TableCell>
+                      <TableCell className="py-2.5 px-3 text-slate-600">
+                        {c.lastUsedAt ? formatDateTime(c.lastUsedAt) : "Never"}
+                      </TableCell>
+                      <TableCell className="py-2.5 px-3 text-slate-600">
+                        {formatDateTime(c.createdAt)}
+                      </TableCell>
+                      <TableCell className="py-2.5 px-3 text-right space-x-1 font-sans">
+                        {c.status === "ACTIVE" && (
+                          <>
+                            <Button
+                              onClick={() => handleRotateKey(c.id)}
+                              variant="outline"
+                              size="xs"
+                              className="text-[10px]"
+                              title="Rotate Key (Revoke and Generate New)"
+                            >
+                              <RotateCw className="w-3 h-3 mr-1" />
+                              Rotate
+                            </Button>
+                            <Button
+                              onClick={() => handleRevokeKey(c.id)}
+                              variant="ghost"
+                              size="xs"
+                              className="text-rose-600 text-[10px]"
+                            >
+                              Revoke
+                            </Button>
+                          </>
+                        )}
                       </TableCell>
                     </TableRow>
-                  ) : (
-                    custSmppAccounts.map((acc) => (
-                      <TableRow key={acc.id} className="hover:bg-slate-50">
-                        <TableCell className="py-2.5 px-3 font-bold text-blue-600">{acc.systemId}</TableCell>
-                        <TableCell className="py-2.5 px-3">{acc.bindType}</TableCell>
-                        <TableCell className="py-2.5 px-3">{acc.maxSessions}</TableCell>
-                        <TableCell className="py-2.5 px-3 text-emerald-600 font-bold">{acc.activeSessions} Active</TableCell>
-                        <TableCell className="py-2.5 px-3 font-bold">{acc.tpsLimit} TPS</TableCell>
-                        <TableCell className="py-2.5 px-3 text-slate-500">{acc.allowedIps.join(", ")}</TableCell>
-                        <TableCell className="py-2.5 px-3"><StatusBadge status={acc.status} /></TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+                  ))
+                )}
+              </TableBody>
+            </Table>
           </div>
-        )}
+        </Card>
+      )}
 
-        {/* TAB 4: HTTP ACCOUNTS */}
-        {activeTab === "http" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-mono font-bold text-xs uppercase text-slate-700">
-                HTTP API Credentials & Credentials Management
-              </h3>
-              <Link
-                href="/http-accounts"
-                className="text-xs text-blue-600 font-mono hover:underline flex items-center gap-1"
-              >
-                HTTP Accounts Console &rarr;
-              </Link>
+      {/* TAB 3: API CONFIGURATION & WHITELIST */}
+      {activeTab === "config" && (
+        <div className="space-y-4 font-mono text-xs">
+          <Card className="p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div>
+                <h3 className="font-bold text-slate-900 font-sans text-sm">Allowed Client IP Whitelist</h3>
+                <p className="text-[11px] text-slate-500 font-sans">
+                  When enabled, only requests from these IP addresses can authenticate with customer API keys.
+                </p>
+              </div>
+              <Button onClick={() => setIsAddIpModalOpen(true)} variant="dark" size="xs">
+                <Plus className="w-3.5 h-3.5 mr-1" />
+                Add Allowed IP
+              </Button>
             </div>
 
-            <div className="space-y-3 font-mono text-xs">
-              {custHttpAccounts.length === 0 ? (
-                <div className="p-6 text-center text-slate-400 border border-slate-200 rounded-lg">
-                  No HTTP API account configured for this customer.
-                </div>
+            <Table className="w-full text-left text-[11px]">
+              <TableHeader className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+                <TableRow>
+                  <TableHead className="py-2 px-3">IP Address</TableHead>
+                  <TableHead className="py-2 px-3 font-sans">Description</TableHead>
+                  <TableHead className="py-2 px-3">Status</TableHead>
+                  <TableHead className="py-2 px-3">Created</TableHead>
+                  <TableHead className="py-2 px-3 text-right">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-slate-100">
+                {!customer.allowedIps || customer.allowedIps.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-6 text-slate-400">
+                      No IP restrictions configured. Requests allowed from any source IP.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  customer.allowedIps.map((ip: any) => (
+                    <TableRow key={ip.id}>
+                      <TableCell className="py-2.5 px-3 font-bold text-slate-900">{ip.ipAddress}</TableCell>
+                      <TableCell className="py-2.5 px-3 font-sans text-slate-700">{ip.description || "-"}</TableCell>
+                      <TableCell className="py-2.5 px-3">
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                          ACTIVE
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-2.5 px-3 text-slate-500">{formatDateTime(ip.createdAt)}</TableCell>
+                      <TableCell className="py-2.5 px-3 text-right">
+                        <Button
+                          onClick={() => handleRemoveIp(ip.id)}
+                          variant="ghost"
+                          size="xs"
+                          className="text-rose-600"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </Card>
+        </div>
+      )}
+
+      {/* TAB 4: PRICING & RATES */}
+      {activeTab === "pricing" && (
+        <Card className="p-4 space-y-4 font-mono text-xs">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div>
+              <h3 className="font-bold text-slate-900 font-sans text-sm">Customer Selling Rates</h3>
+              <p className="text-[11px] text-slate-500 font-sans">
+                Assigned per-SMS rates charged to this customer when terminating traffic.
+              </p>
+            </div>
+            <Button onClick={() => setIsRateModalOpen(true)} variant="dark" size="xs">
+              <Plus className="w-3.5 h-3.5 mr-1" />
+              Assign Destination Rate
+            </Button>
+          </div>
+
+          <Table className="w-full text-left text-[11px]">
+            <TableHeader className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2 px-3 font-sans">Destination Country</TableHead>
+                <TableHead className="py-2 px-3">Prefix</TableHead>
+                <TableHead className="py-2 px-3">Selling Rate / SMS</TableHead>
+                <TableHead className="py-2 px-3">Currency</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
+              {!customer.rates || customer.rates.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center py-6 text-slate-400">
+                    No custom rates set. Standard default rate applies ($0.01 / SMS or 0.35 BDT for Bangladesh).
+                  </TableCell>
+                </TableRow>
               ) : (
-                custHttpAccounts.map((acc) => (
-                  <div key={acc.id} className="border border-slate-200 rounded-lg p-4 bg-slate-50 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 text-sm">{acc.username}</span>
-                        <StatusBadge status={acc.status} />
-                      </div>
-                      <Button
-                        onClick={() => handleRegenKey(acc.id)}
-                        variant="dark" size="xs"
+                customer.rates.map((r: any) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="py-2.5 px-3 font-sans font-semibold text-slate-900">{r.country}</TableCell>
+                    <TableCell className="py-2.5 px-3 font-bold text-blue-600">{r.prefix}</TableCell>
+                    <TableCell className="py-2.5 px-3 font-bold text-emerald-700">
+                      {formatCurrency(Number(r.rate), r.currency)}
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-600">{r.currency}</TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+
+      {/* TAB 5: SMS TRAFFIC */}
+      {activeTab === "traffic" && (
+        <Card className="p-4 space-y-4 font-mono text-xs">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div>
+              <h3 className="font-bold text-slate-900 font-sans text-sm">Submitted SMS Messages</h3>
+              <p className="text-[11px] text-slate-500 font-sans">
+                Real-time message traffic submitted by this customer via HTTP API.
+              </p>
+            </div>
+            <Button onClick={() => loadTabData("traffic")} variant="outline" size="xs">
+              <RotateCw className="w-3.5 h-3.5 mr-1" />
+              Refresh Traffic
+            </Button>
+          </div>
+
+          <Table className="w-full text-left text-[11px]">
+            <TableHeader className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2 px-3">Message ID</TableHead>
+                <TableHead className="py-2 px-3">Recipient Phone</TableHead>
+                <TableHead className="py-2 px-3">Sender ID</TableHead>
+                <TableHead className="py-2 px-3 font-sans">Message Preview</TableHead>
+                <TableHead className="py-2 px-3">Status</TableHead>
+                <TableHead className="py-2 px-3">Rate Charged</TableHead>
+                <TableHead className="py-2 px-3">Created At</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
+              {traffic.messages.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-8 text-slate-400">
+                    No SMS messages submitted yet by this customer.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                traffic.messages.map((m: any) => (
+                  <TableRow key={m.id}>
+                    <TableCell className="py-2 px-3 font-bold text-blue-600">{m.messageId}</TableCell>
+                    <TableCell className="py-2 px-3 font-semibold text-slate-900">{m.recipient}</TableCell>
+                    <TableCell className="py-2 px-3">{m.senderId}</TableCell>
+                    <TableCell className="py-2 px-3 font-sans text-slate-600 truncate max-w-[200px]">
+                      {m.content}
+                    </TableCell>
+                    <TableCell className="py-2 px-3">
+                      <StatusBadge status={m.status} />
+                    </TableCell>
+                    <TableCell className="py-2 px-3 font-bold text-emerald-700">
+                      ${m.rate?.toFixed(4)}
+                    </TableCell>
+                    <TableCell className="py-2 px-3 text-slate-500">{formatDateTime(m.createdAt)}</TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+
+      {/* TAB 6: WALLET & LEDGER */}
+      {activeTab === "wallet" && (
+        <Card className="p-4 space-y-4 font-mono text-xs">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <div>
+              <h3 className="font-bold text-slate-900 font-sans text-sm">Customer Wallet & Transaction Ledger</h3>
+              <p className="text-[11px] text-slate-500 font-sans">
+                Audit trail of all deposits, SMS deductions, and manual credit adjustments.
+              </p>
+            </div>
+            <Button onClick={() => setIsWalletModalOpen(true)} variant="dark" size="xs">
+              <Plus className="w-3.5 h-3.5 mr-1" />
+              Deposit Funds
+            </Button>
+          </div>
+
+          <Table className="w-full text-left text-[11px]">
+            <TableHeader className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+              <TableRow>
+                <TableHead className="py-2 px-3">Type</TableHead>
+                <TableHead className="py-2 px-3 font-sans">Description</TableHead>
+                <TableHead className="py-2 px-3">Amount</TableHead>
+                <TableHead className="py-2 px-3">Balance Before</TableHead>
+                <TableHead className="py-2 px-3">Balance After</TableHead>
+                <TableHead className="py-2 px-3">Timestamp</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
+              {walletData.transactions.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-8 text-slate-400">
+                    No wallet transactions recorded yet.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                walletData.transactions.map((tx: any) => (
+                  <TableRow key={tx.id}>
+                    <TableCell className="py-2 px-3 font-bold">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] ${
+                          tx.type === "DEPOSIT"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : tx.type === "SMS_DEDUCTION"
+                            ? "bg-blue-100 text-blue-800"
+                            : "bg-amber-100 text-amber-800"
+                        }`}
                       >
-                        Regenerate API Key
-                      </Button>
-                    </div>
+                        {tx.type}
+                      </span>
+                    </TableCell>
+                    <TableCell className="py-2 px-3 font-sans text-slate-800">{tx.description}</TableCell>
+                    <TableCell
+                      className={`py-2 px-3 font-bold ${
+                        tx.type === "DEPOSIT" ? "text-emerald-700" : "text-rose-700"
+                      }`}
+                    >
+                      {tx.type === "DEPOSIT" ? "+" : "-"}
+                      {formatCurrency(tx.amount, tx.currency)}
+                    </TableCell>
+                    <TableCell className="py-2 px-3 text-slate-500">
+                      {formatCurrency(tx.balanceBefore, tx.currency)}
+                    </TableCell>
+                    <TableCell className="py-2 px-3 font-bold text-slate-900">
+                      {formatCurrency(tx.balanceAfter, tx.currency)}
+                    </TableCell>
+                    <TableCell className="py-2 px-3 text-slate-500">{formatDateTime(tx.createdAt)}</TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
-                      <div>
-                        <span className="text-slate-400 block mb-0.5">Masked Secret Key:</span>
-                        <code className="bg-white p-2 border border-slate-200 rounded block text-slate-800">
-                          {acc.apiKey.slice(0, 10)}••••••••••••••••
-                        </code>
-                      </div>
-                      <div>
-                        <span className="text-slate-400 block mb-0.5">TPS Ceiling:</span>
-                        <code className="bg-white p-2 border border-slate-200 rounded block text-slate-800">
-                          {acc.tpsLimit} TPS (HTTP Rate Limiter)
-                        </code>
-                      </div>
+      {/* TAB 7: LOGS & AUDIT */}
+      {activeTab === "logs" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-xs">
+          <Card className="p-4 space-y-3">
+            <h3 className="font-bold text-slate-900 font-sans text-sm border-b border-slate-100 pb-2">
+              Recent API Request Logs
+            </h3>
+            <div className="space-y-2">
+              {logs.requestLogs.length === 0 ? (
+                <div className="text-center py-6 text-slate-400">No API requests recorded yet.</div>
+              ) : (
+                logs.requestLogs.slice(0, 15).map((log: any) => (
+                  <div key={log.id} className="p-2 bg-slate-50 rounded border border-slate-200 text-[11px]">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="font-bold text-blue-600">
+                        {log.method} {log.endpoint}
+                      </span>
+                      <span
+                        className={`font-bold px-1 rounded text-[10px] ${
+                          log.statusCode < 300 ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+                        }`}
+                      >
+                        {log.statusCode}
+                      </span>
                     </div>
-
-                    <div>
-                      <span className="text-slate-400 block mb-0.5">Whitelisted Ingress IP Addresses:</span>
-                      <span className="text-slate-700">{acc.ipWhitelist.join(", ")}</span>
+                    <div className="flex justify-between text-slate-400 text-[10px]">
+                      <span>IP: {log.ipAddress} &bull; {log.latencyMs}ms</span>
+                      <span>{formatDateTime(log.createdAt)}</span>
                     </div>
                   </div>
                 ))
               )}
             </div>
-          </div>
-        )}
+          </Card>
 
-        {/* TAB 5: ACTIVE SESSIONS */}
-        {activeTab === "sessions" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-mono font-bold text-xs uppercase text-slate-700">
-                Live SMPP Port 2775 Binds
-              </h3>
-              <Link
-                href="/sessions"
-                className="text-xs text-blue-600 font-mono hover:underline flex items-center gap-1"
-              >
-                Global Sessions Monitor &rarr;
-              </Link>
-            </div>
-
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left">
-                <TableHeader className="bg-slate-100 text-slate-600 font-mono text-[11px] uppercase border-b border-slate-200">
-                  <TableRow>
-                    <TableHead className="py-2.5 px-3">Session ID</TableHead>
-                    <TableHead className="py-2.5 px-3">Remote Client IP</TableHead>
-                    <TableHead className="py-2.5 px-3">Bind Type</TableHead>
-                    <TableHead className="py-2.5 px-3">Connected At</TableHead>
-                    <TableHead className="py-2.5 px-3">Last Packet</TableHead>
-                    <TableHead className="py-2.5 px-3">Current TPS</TableHead>
-                    <TableHead className="py-2.5 px-3">Status</TableHead>
-                    <TableHead className="py-2.5 px-3 text-right">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100 font-mono text-[11px]">
-                  {custSessions.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={8} className="text-center py-6 text-slate-400">
-                        No active SMPP sessions for this customer.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    custSessions.map((sess) => (
-                      <TableRow key={sess.id} className="hover:bg-slate-50">
-                        <TableCell className="py-2.5 px-3 font-bold text-blue-600">{sess.sessionId}</TableCell>
-                        <TableCell className="py-2.5 px-3">{sess.remoteIp}</TableCell>
-                        <TableCell className="py-2.5 px-3">{sess.bindType}</TableCell>
-                        <TableCell className="py-2.5 px-3 text-slate-500">{sess.connectedAt.slice(11, 19)}</TableCell>
-                        <TableCell className="py-2.5 px-3 text-slate-500">{sess.lastActivity.slice(11, 19)}</TableCell>
-                        <TableCell className="py-2.5 px-3 font-bold text-slate-900">{sess.currentTps} TPS</TableCell>
-                        <TableCell className="py-2.5 px-3"><StatusBadge status={sess.status} /></TableCell>
-                        <TableCell className="py-2.5 px-3 text-right">
-                          {sess.status === "Bound" ? (
-                            <Button
-                              onClick={() => handleDisconnectSession(sess.sessionId)}
-                              variant="soft-destructive" size="xs" className="text-[10px]"
-                            >
-                              Disconnect
-                            </Button>
-                          ) : (
-                            <span className="text-slate-400 text-[10px]">Disconnected</span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 6: ROUTING */}
-        {activeTab === "routing" && (
-          <div className="space-y-4 font-mono text-xs">
-            <h3 className="font-bold uppercase text-slate-700 text-xs">
-              Assigned Routing Priority for {customer.name}
+          <Card className="p-4 space-y-3">
+            <h3 className="font-bold text-slate-900 font-sans text-sm border-b border-slate-100 pb-2">
+              Administrative Audit Logs
             </h3>
-            <div className="border border-slate-200 rounded-lg p-4 bg-slate-50 space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                <span className="font-bold text-slate-900 text-sm">Target Route: Nepal Direct Premium (RG-NP-01)</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">PRIORITY 1</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
-                <div>
-                  <span className="text-slate-400 block">Primary Upstream:</span>
-                  <strong className="text-slate-800">Nepal SMS Provider (HTTP API v2)</strong>
-                </div>
-                <div>
-                  <span className="text-slate-400 block">Automatic Failover:</span>
-                  <strong className="text-slate-800">South Asia Carrier Transit (HTTP)</strong>
-                </div>
-                <div>
-                  <span className="text-slate-400 block">Failover Threshold:</span>
-                  <strong className="text-amber-700">3,500ms Timeout / 3 Retries</strong>
-                </div>
-              </div>
+            <div className="space-y-2">
+              {logs.auditLogs.length === 0 ? (
+                <div className="text-center py-6 text-slate-400">No audit events recorded yet.</div>
+              ) : (
+                logs.auditLogs.slice(0, 15).map((log: any) => (
+                  <div key={log.id} className="p-2 bg-slate-50 rounded border border-slate-200 text-[11px]">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="font-bold text-slate-800">{log.action}</span>
+                      <span className="text-[10px] text-slate-400">{formatDateTime(log.createdAt)}</span>
+                    </div>
+                    <div className="text-slate-600 font-sans">{log.details}</div>
+                  </div>
+                ))
+              )}
             </div>
-          </div>
-        )}
+          </Card>
+        </div>
+      )}
 
-        {/* TAB 7: PRICING */}
-        {activeTab === "pricing" && (
-          <div className="space-y-4">
-            <h3 className="font-mono font-bold uppercase text-slate-700 text-xs">
-              Wholesale Selling Rate Deck
-            </h3>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left font-mono">
-                <TableHeader className="bg-slate-100 text-slate-600 text-[11px] uppercase border-b border-slate-200">
-                  <TableRow>
-                    <TableHead className="py-2.5 px-3">Destination Country</TableHead>
-                    <TableHead className="py-2.5 px-3">Network Operator</TableHead>
-                    <TableHead className="py-2.5 px-3">Traffic Category</TableHead>
-                    <TableHead className="py-2.5 px-3">Selling Rate / SMS</TableHead>
-                    <TableHead className="py-2.5 px-3">Currency</TableHead>
-                    <TableHead className="py-2.5 px-3">Last Modified</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100 text-[11px]">
-                  {custPricing.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-6 text-slate-400">
-                        Using default global rate card ($0.0145 / SMS).
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    custPricing.map((prc) => (
-                      <TableRow key={prc.id} className="hover:bg-slate-50">
-                        <TableCell className="py-2.5 px-3 font-bold text-slate-900">{prc.country}</TableCell>
-                        <TableCell className="py-2.5 px-3">{prc.operator}</TableCell>
-                        <TableCell className="py-2.5 px-3">{prc.trafficType}</TableCell>
-                        <TableCell className="py-2.5 px-3 font-bold text-blue-600">${prc.ratePerSms.toFixed(4)}</TableCell>
-                        <TableCell className="py-2.5 px-3">{prc.currency}</TableCell>
-                        <TableCell className="py-2.5 px-3 text-slate-400">{formatDateTime(prc.updatedAt)}</TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 8: SMS TRAFFIC */}
-        {activeTab === "traffic" && (
-          <div className="space-y-4">
-            <h3 className="font-mono font-bold uppercase text-slate-700 text-xs">
-              Recent Message Traffic from {customer.name}
-            </h3>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left font-mono text-[11px]">
-                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <TableRow>
-                    <TableHead className="py-2 px-3">Internal ID</TableHead>
-                    <TableHead className="py-2 px-3">Customer Ref</TableHead>
-                    <TableHead className="py-2 px-3">Destination</TableHead>
-                    <TableHead className="py-2 px-3">Supplier Msg ID</TableHead>
-                    <TableHead className="py-2 px-3">Cost / Charge</TableHead>
-                    <TableHead className="py-2 px-3">Status</TableHead>
-                    <TableHead className="py-2 px-3 text-right">Inspect</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100">
-                  {custMessages.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={7} className="text-center py-6 text-slate-400">
-                        No recent message traffic captured for this customer.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    custMessages.map((msg) => (
-                      <TableRow key={msg.internalMessageId} className="hover:bg-slate-50">
-                        <TableCell className="py-2 px-3 font-bold text-blue-600">{msg.internalMessageId}</TableCell>
-                        <TableCell className="py-2 px-3 text-slate-500">{msg.customerMessageRef}</TableCell>
-                        <TableCell className="py-2 px-3 font-bold text-slate-800">{msg.destinationNumber}</TableCell>
-                        <TableCell className="py-2 px-3 text-blue-700 font-bold">{msg.supplierMessageId}</TableCell>
-                        <TableCell className="py-2 px-3">${msg.sellingPrice.toFixed(4)}</TableCell>
-                        <TableCell className="py-2 px-3"><StatusBadge status={msg.deliveryStatus} /></TableCell>
-                        <TableCell className="py-2 px-3 text-right">
-                          <Button
-                            onClick={() => setSelectedMessage(msg)}
-                            variant="link" className="h-auto p-0"
-                          >
-                            Inspect
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 9: DLR */}
-        {activeTab === "dlr" && (
-          <div className="space-y-4 font-mono text-xs">
-            <h3 className="font-bold uppercase text-slate-700 text-xs">
-              Delivery Reports Dispatched to Customer
-            </h3>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left text-[11px]">
-                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <TableRow>
-                    <TableHead className="py-2 px-3">Internal Msg ID</TableHead>
-                    <TableHead className="py-2 px-3">Supplier ID</TableHead>
-                    <TableHead className="py-2 px-3">Destination</TableHead>
-                    <TableHead className="py-2 px-3">Supplier DLR</TableHead>
-                    <TableHead className="py-2 px-3">Normalized Status</TableHead>
-                    <TableHead className="py-2 px-3">Client Callback</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100">
-                  {custDlr.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-6 text-slate-400">
-                        No DLRs logged for this customer.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    custDlr.map((dlr) => (
-                      <TableRow key={dlr.id} className="hover:bg-slate-50">
-                        <TableCell className="py-2 px-3 font-bold text-blue-600">{dlr.internalMessageId}</TableCell>
-                        <TableCell className="py-2 px-3 text-slate-700">{dlr.supplierMessageId}</TableCell>
-                        <TableCell className="py-2 px-3">{dlr.destination}</TableCell>
-                        <TableCell className="py-2 px-3 text-slate-700">{dlr.supplierStatus}</TableCell>
-                        <TableCell className="py-2 px-3"><StatusBadge status={dlr.normalizedStatus} /></TableCell>
-                        <TableCell className="py-2 px-3 text-emerald-700 font-bold">{dlr.customerNotificationStatus} ({dlr.customerNotificationType})</TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 10: WALLET & TRANSACTIONS */}
-        {activeTab === "wallet" && (
-          <div className="space-y-5 font-mono text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="border border-slate-200 rounded-lg p-4 bg-emerald-50">
-                <span className="text-emerald-800 text-[11px] font-semibold uppercase">Current Balance</span>
-                <div className="text-2xl font-bold text-emerald-900 mt-1">
-                  {formatCurrency(custWallet?.balance || customer.balance)}
-                </div>
-                <span className="text-[10px] text-emerald-700 mt-0.5 block">Prepaid Available Credit</span>
-              </div>
-              <div className="border border-slate-200 rounded-lg p-4 bg-blue-50">
-                <span className="text-blue-800 text-[11px] font-semibold uppercase">Credit Limit</span>
-                <div className="text-2xl font-bold text-blue-900 mt-1">
-                  {formatCurrency(custWallet?.creditLimit || customer.creditLimit)}
-                </div>
-                <span className="text-[10px] text-blue-700 mt-0.5 block">Approved Credit Ceiling</span>
-              </div>
-              <div className="border border-slate-200 rounded-lg p-4 bg-slate-50">
-                <span className="text-slate-600 text-[11px] font-semibold uppercase">Credit Used</span>
-                <div className="text-2xl font-bold text-slate-900 mt-1">
-                  {formatCurrency(custWallet?.creditUsed || 0)}
-                </div>
-                <span className="text-[10px] text-slate-500 mt-0.5 block">Outstanding Exposure</span>
+      {/* MODAL: One-Time API Key Reveal */}
+      {revealedKey && (
+        <Modal
+          isOpen={true}
+          onClose={() => setRevealedKey(null)}
+          title="New HTTP API Credential Generated"
+          subtitle={`Provisioned for: ${customer.displayName}`}
+          maxWidth="lg"
+        >
+          <div className="space-y-4 text-xs font-mono">
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-md text-amber-900 text-[11px] flex gap-2">
+              <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <strong>IMPORTANT:</strong> This API Secret is hashed in the database and shown only once. Store it securely.
               </div>
             </div>
 
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <h4 className="font-bold uppercase text-slate-800 text-xs">
-                  Financial Ledger & Transaction History
-                </h4>
+            <div className="space-y-1">
+              <label className="text-slate-500 text-[11px] block">API Key ID:</label>
+              <div className="p-2 bg-slate-100 rounded border border-slate-200 text-slate-800 select-all">
+                {revealedKey.apiKeyId}
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-slate-500 text-[11px] block">API Secret (Bearer Token):</label>
+              <div className="p-2 bg-slate-900 text-emerald-400 rounded border border-slate-800 flex items-center justify-between select-all">
+                <span className="truncate pr-2">{revealedKey.apiSecret}</span>
                 <Button
-                  onClick={() => setIsWalletModalOpen(true)}
-                  variant="success" size="xs"
+                  onClick={() => copyToClipboard(revealedKey.apiSecret)}
+                  variant="dark"
+                  size="xs"
+                  className="bg-slate-800 hover:bg-slate-700 text-white shrink-0"
                 >
-                  Adjust Balance / Top-Up
+                  {copiedKey ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+                  {copiedKey ? "Copied" : "Copy Secret"}
                 </Button>
               </div>
+            </div>
 
-              <div className="overflow-x-auto border border-slate-200 rounded-lg">
-                <Table className="w-full text-xs text-left text-[11px]">
-                  <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                    <TableRow>
-                      <TableHead className="py-2 px-3">Transaction ID</TableHead>
-                      <TableHead className="py-2 px-3">Type</TableHead>
-                      <TableHead className="py-2 px-3">Amount</TableHead>
-                      <TableHead className="py-2 px-3">Balance After</TableHead>
-                      <TableHead className="py-2 px-3">Reference & Reason</TableHead>
-                      <TableHead className="py-2 px-3">Timestamp</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody className="divide-y divide-slate-100">
-                    {custTransactions.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-6 text-slate-400">
-                          No transactions found.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      custTransactions.map((tx) => (
-                        <TableRow key={tx.id} className="hover:bg-slate-50">
-                          <TableCell className="py-2 px-3 font-bold text-blue-600">{tx.id}</TableCell>
-                          <TableCell className="py-2 px-3 font-semibold text-slate-800">{tx.type}</TableCell>
-                          <TableCell className={`py-2 px-3 font-bold ${tx.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                            {tx.amount >= 0 ? `+${formatCurrency(tx.amount)}` : formatCurrency(tx.amount)}
-                          </TableCell>
-                          <TableCell className="py-2 px-3 font-bold text-slate-900">{formatCurrency(tx.balanceAfter)}</TableCell>
-                          <TableCell className="py-2 px-3 text-slate-600">{tx.reference} - {tx.description}</TableCell>
-                          <TableCell className="py-2 px-3 text-slate-400">{formatDateTime(tx.timestamp)}</TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+            <div className="pt-2 flex justify-end">
+              <Button onClick={() => setRevealedKey(null)} variant="dark" size="sm">
+                Done & Close
+              </Button>
             </div>
           </div>
-        )}
+        </Modal>
+      )}
 
-        {/* TAB 11: LOGS */}
-        {activeTab === "logs" && (
-          <div className="space-y-4 font-mono text-xs">
-            <h3 className="font-bold uppercase text-slate-700 text-xs">
-              Raw Protocol Communication Logs
-            </h3>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left text-[11px]">
-                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <TableRow>
-                    <TableHead className="py-2 px-3">Timestamp</TableHead>
-                    <TableHead className="py-2 px-3">System ID</TableHead>
-                    <TableHead className="py-2 px-3">Command</TableHead>
-                    <TableHead className="py-2 px-3">Status Code</TableHead>
-                    <TableHead className="py-2 px-3">Details / PDU Data</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100">
-                  {custLogs.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center py-6 text-slate-400">
-                        No log records found for this customer.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    custLogs.map((log) => (
-                      <TableRow key={log.id} className="hover:bg-slate-50">
-                        <TableCell className="py-2 px-3 text-slate-400">{log.timestamp.slice(11, 19)}</TableCell>
-                        <TableCell className="py-2 px-3 font-bold text-blue-600">{log.systemId}</TableCell>
-                        <TableCell className="py-2 px-3 font-semibold text-slate-800">{log.command}</TableCell>
-                        <TableCell className="py-2 px-3 text-emerald-700 font-bold">{log.commandStatus}</TableCell>
-                        <TableCell className="py-2 px-3 text-slate-600">{log.details}</TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Adjust Wallet Modal */}
+      {/* MODAL: Wallet Deposit */}
       <Modal
         isOpen={isWalletModalOpen}
         onClose={() => setIsWalletModalOpen(false)}
-        title={`Adjust Credit Wallet for ${customer.name}`}
-        subtitle="Credits will be added immediately and logged in the financial audit ledger"
+        title="Adjust Customer Wallet Balance"
+        subtitle={`Current balance: ${formatCurrency(customer.walletBalance, customer.billingCurrency)}`}
         maxWidth="md"
       >
-        <form onSubmit={handleWalletAdjust} className="space-y-4 text-xs">
+        <form onSubmit={handleWalletAdjust} className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-600 font-semibold mb-1">Top-Up Amount ($ USD) *</label>
+            <label className="block text-slate-600 font-semibold mb-1">Transaction Type</label>
+            <Select
+              value={walletForm.type}
+              onValueChange={(v: any) => setWalletForm({ ...walletForm, type: v })}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="DEPOSIT">Credit Deposit (Add Funds)</SelectItem>
+                <SelectItem value="REFUND">Debit / Refund (Deduct Funds)</SelectItem>
+                <SelectItem value="CREDIT_ADJUSTMENT">Manual Credit Adjustment</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-slate-600 font-semibold mb-1">
+              Amount ({customer.billingCurrency}) *
+            </label>
             <Input
               type="number"
-              step="0.01"
-              value={walletAmount}
-              onChange={(e) => setWalletAmount(Number(e.target.value))}
-              className="w-full font-mono text-sm"
+              min={0.01}
+              step="any"
+              value={walletForm.amount}
+              onChange={(e) => setWalletForm({ ...walletForm, amount: Number(e.target.value) })}
+              className="w-full font-mono"
               required
             />
           </div>
 
           <div>
-            <label className="block text-slate-600 font-semibold mb-1">Payment Reference / Note *</label>
+            <label className="block text-slate-600 font-semibold mb-1">Transaction Description *</label>
             <Input
               type="text"
-              value={walletReason}
-              onChange={(e) => setWalletReason(e.target.value)}
+              value={walletForm.description}
+              onChange={(e) => setWalletForm({ ...walletForm, description: e.target.value })}
               className="w-full"
               required
             />
           </div>
 
-          <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              onClick={() => setIsWalletModalOpen(false)}
-              variant="ghost"
-            >
+          <div className="pt-3 border-t border-slate-200 flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setIsWalletModalOpen(false)}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              variant="success"
-            >
-              Confirm Balance Adjustment
+            <Button type="submit" variant="dark">
+              Apply Adjustment
             </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Message Inspection Drawer */}
-      <MessageDetailDrawer
-        message={selectedMessage}
-        onClose={() => setSelectedMessage(null)}
-      />
+      {/* MODAL: Add Allowed IP */}
+      <Modal
+        isOpen={isAddIpModalOpen}
+        onClose={() => setIsAddIpModalOpen(false)}
+        title="Add IP to Client Whitelist"
+        subtitle="Only authorized IP addresses will be permitted to authenticate"
+        maxWidth="md"
+      >
+        <form onSubmit={handleAddIp} className="space-y-3 text-xs">
+          <div>
+            <label className="block text-slate-600 font-semibold mb-1">IP Address *</label>
+            <Input
+              type="text"
+              placeholder="e.g. 198.51.100.42"
+              value={ipForm.ipAddress}
+              onChange={(e) => setIpForm({ ...ipForm, ipAddress: e.target.value })}
+              className="w-full font-mono"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-slate-600 font-semibold mb-1">Node Description</label>
+            <Input
+              type="text"
+              placeholder="e.g. Primary EJOIN Gateway Node"
+              value={ipForm.description}
+              onChange={(e) => setIpForm({ ...ipForm, description: e.target.value })}
+              className="w-full"
+            />
+          </div>
+          <div className="pt-3 border-t border-slate-200 flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setIsAddIpModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="dark">
+              Save Allowed IP
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* MODAL: Assign Rate */}
+      <Modal
+        isOpen={isRateModalOpen}
+        onClose={() => setIsRateModalOpen(false)}
+        title="Assign Selling Rate to Destination"
+        subtitle="Custom rate applied when this customer terminates traffic to this country prefix"
+        maxWidth="md"
+      >
+        <form onSubmit={handleSetRate} className="space-y-3 text-xs">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Country Name *</label>
+              <Input
+                type="text"
+                placeholder="e.g. Bangladesh"
+                value={rateForm.country}
+                onChange={(e) => setRateForm({ ...rateForm, country: e.target.value })}
+                className="w-full"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Country Prefix *</label>
+              <Input
+                type="text"
+                placeholder="e.g. 880"
+                value={rateForm.prefix}
+                onChange={(e) => setRateForm({ ...rateForm, prefix: e.target.value })}
+                className="w-full font-mono"
+                required
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Rate per SMS *</label>
+              <Input
+                type="number"
+                step="any"
+                min={0.0001}
+                value={rateForm.rate}
+                onChange={(e) => setRateForm({ ...rateForm, rate: Number(e.target.value) })}
+                className="w-full font-mono"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Currency</label>
+              <Input
+                type="text"
+                value={rateForm.currency}
+                onChange={(e) => setRateForm({ ...rateForm, currency: e.target.value.toUpperCase() })}
+                className="w-full font-mono uppercase"
+                required
+              />
+            </div>
+          </div>
+          <div className="pt-3 border-t border-slate-200 flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setIsRateModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="dark">
+              Save Rate
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

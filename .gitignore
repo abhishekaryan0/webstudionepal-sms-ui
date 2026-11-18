@@ -1,39 +1,55 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
+# Dependencies
+node_modules/
 /.pnp
 .pnp.js
 .yarn/install-state.gz
 
-# testing
-/coverage
+# Environment variables (strictly keep secrets local)
+.env
+.env.*
+.env*.local
+!.env.example
 
-# next.js
-/.next/
-/out/
+# Next.js build & output
+.next/
+out/
+build/
+dist/
 
-# production
-/build
+# Testing & Coverage
+coverage/
 
-# misc
-.DS_Store
-*.pem
-
-# debug
+# Logs & PIDs
+logs/
+*.log
+*.pid
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# local env files
-.env*.local
+# Operating System & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
 
-# vercel
-.vercel
+# Certificates & Private Keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.cert
 
-# typescript
+# Database backups & temporary dumps
+*.tmp
+*.bak
+*.dump
+*.sql
+
+# TypeScript & Vercel
 *.tsbuildinfo
 next-env.d.ts
-
-# next.js 16 auto-generated agent rules file (regenerated on `next dev`)
+.vercel/
 /AGENTS.md

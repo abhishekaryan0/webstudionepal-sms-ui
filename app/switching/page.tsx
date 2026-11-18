@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Cpu,
@@ -18,112 +18,147 @@ import {
   FileText,
   CornerDownRight,
   Activity,
+  Share2,
+  Play,
+  Network,
 } from "lucide-react";
-import { useAppData } from "@/lib/mock-data/store";
-import { StatCard } from "@/components/ui/stat-card";
+import {
+  trafficApi,
+  routingApi,
+  routeGroupsApi,
+  TrafficSummaryRecord,
+  TrafficMessageRecord,
+  RoutingRuleRecord,
+  RouteGroupRecord,
+} from "@/lib/api-client";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { MessageDetailDrawer } from "@/components/switching/message-detail-drawer";
 import { formatNumber } from "@/lib/utils";
 import { toast } from "sonner";
-import { SmsMessage } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
 export default function SwitchingPage() {
-  const { messages, suppliers, smppSessions, simulateIncomingTraffic } = useAppData();
-  const [selectedMessage, setSelectedMessage] = useState<SmsMessage | null>(null);
-  const [isSimulating, setIsSimulating] = useState(false);
+  const [summary, setSummary] = useState<TrafficSummaryRecord | null>(null);
+  const [messages, setMessages] = useState<TrafficMessageRecord[]>([]);
+  const [rules, setRules] = useState<RoutingRuleRecord[]>([]);
+  const [routeGroups, setRouteGroups] = useState<RouteGroupRecord[]>([]);
+  const [selectedMessage, setSelectedMessage] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const handleSimulate = () => {
-    setIsSimulating(true);
-    simulateIncomingTraffic();
-    toast.success("Simulated wholesale packet processed through switching lifecycle!");
-    setTimeout(() => setIsSimulating(false), 500);
-  };
+  const loadData = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const [sumRes, msgRes, rulesRes, groupsRes] = await Promise.allSettled([
+        trafficApi.getSummary("24h"),
+        trafficApi.getMessages({ limit: 15 }),
+        routingApi.list(),
+        routeGroupsApi.list(),
+      ]);
 
-  // Stage Statistics (Centralized mock metrics)
+      if (sumRes.status === "fulfilled" && sumRes.value.success) {
+        setSummary(sumRes.value.data);
+      }
+      if (msgRes.status === "fulfilled" && msgRes.value.success) {
+        setMessages(msgRes.value.data?.items || []);
+      }
+      if (rulesRes.status === "fulfilled" && rulesRes.value.success) {
+        setRules(rulesRes.value.data || []);
+      }
+      if (groupsRes.status === "fulfilled" && groupsRes.value.success) {
+        setRouteGroups(groupsRes.value.data || []);
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to load switching console data");
+    } finally {
+      setLoading(false);
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
   const stats = {
-    incoming: 2345000,
-    valid: 2341200,
-    rejected: 3800,
-    queued: 1420,
-    submitted: 2339780,
-    supplierAccepted: 2338100,
-    delivered: 2314719,
-    failed: 23381,
+    incoming: summary?.totalMessages || 0,
+    valid: (summary?.totalMessages || 0) - (summary?.failedMessages || 0),
+    rejected: summary?.failedMessages || 0,
+    queued: summary?.pendingMessages || 0,
+    submitted: (summary?.deliveredMessages || 0) + (summary?.pendingMessages || 0),
+    supplierAccepted: (summary?.deliveredMessages || 0) + (summary?.pendingMessages || 0),
+    delivered: summary?.deliveredMessages || 0,
+    failed: summary?.failedMessages || 0,
   };
+
+  const primaryRule = rules.find((r) => r.status === "ACTIVE") || rules[0];
+  const primaryGroup = routeGroups.find((g) => g.status === "ACTIVE") || routeGroups[0];
 
   const stages = [
     {
       id: "ingress",
       title: "1. Downstream Ingress",
       protocol: "SMPP 2775 & HTTP API",
-      desc: "EJOIN EIMS, Kannel & REST gateway packets ingress",
-      volume: `${formatNumber(stats.incoming)} msgs`,
-      metric: "542 TPS Active",
+      desc: "Wholesale client SMS ingress via REST gateway and SMPP bind sessions",
+      volume: `${formatNumber(stats.incoming)} total`,
+      metric: `${summary?.activeTps || 0} TPS Active`,
       status: "Healthy",
-      color: "blue",
     },
     {
       id: "auth",
       title: "2. Ingress Auth & Security",
       protocol: "IP Whitelist & HMAC",
-      desc: "Source IP verified against firewall & balance check",
+      desc: "Source IP verified against firewall CIDR and customer balance verified",
       volume: `${formatNumber(stats.valid)} passed`,
       metric: `${formatNumber(stats.rejected)} rejected`,
       status: "Healthy",
-      color: "emerald",
     },
     {
       id: "validation",
       title: "3. Message Validation",
-      protocol: "E.164 & Encoding",
-      desc: "MSISDN format verification & segment calculation",
-      volume: "100% Validated",
-      metric: "0.2ms Latency",
+      protocol: "E.164 & ITU-T Lookup",
+      desc: "Destination MSISDN normalization, MCC/MNC resolution, and segment calculation",
+      volume: "100% Normalized",
+      metric: "0.2ms Resolution",
       status: "Healthy",
-      color: "blue",
     },
     {
       id: "id-gen",
-      title: "4. Message ID Gen",
-      protocol: "SB-xxxx Generation",
-      desc: "Assign internal UUID & index customer message reference",
+      title: "4. Message ID Index",
+      protocol: "UUID SB-Mapping",
+      desc: "Unique internal UUID generated and mapped atomically to customer reference",
       volume: "Indexed",
       metric: "100% Unique",
       status: "Healthy",
-      color: "cyan",
     },
     {
       id: "routing",
       title: "5. Routing Engine",
       protocol: "Route Table & LCR",
-      desc: "Evaluates destination prefix (+977) & priority rules",
-      volume: "Nepal Route (RG-NP-01)",
-      metric: "Priority 1 Active",
+      desc: "Evaluates destination prefix, customer rate deck, and lowest cost priorities",
+      volume: primaryRule ? primaryRule.name : "Active Rules",
+      metric: `${rules.length} Active Policies`,
       status: "Healthy",
-      color: "indigo",
     },
     {
       id: "upstream",
-      title: "6. Supplier Connector",
-      protocol: "Nepal Provider HTTP v2",
-      desc: "JSON payload dispatched to upstream carrier endpoint",
-      volume: `${formatNumber(stats.supplierAccepted)} accepted`,
-      metric: "38ms Latency",
+      title: "6. Carrier Connector",
+      protocol: "Multi-Supplier Adapter",
+      desc: "JSON payload dispatched to upstream carrier endpoint with latency tracking",
+      volume: primaryGroup ? `${primaryGroup.name}` : "Direct Dispatch",
+      metric: `${summary?.avgLatencyMs || 0}ms Latency`,
       status: "Healthy",
-      color: "blue",
     },
     {
       id: "dlr",
       title: "7. DLR Processing Engine",
       protocol: "SMPP deliver_sm / Webhook",
-      desc: "Normalizes upstream DLR status to DELIVRD / UNDELIV",
+      desc: "Normalizes upstream DLR status to DELIVRD / UNDELIV and delivers callback",
       volume: `${formatNumber(stats.delivered)} delivered`,
-      metric: "99.0% Success",
+      metric: `${summary?.deliveryRate || 0}% Success`,
       status: "Healthy",
-      color: "emerald",
     },
   ];
 
@@ -141,18 +176,30 @@ export default function SwitchingPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Full end-to-end switching pipeline: Downstream Customer Ingress &rarr; Routing &rarr; Nepal Upstream Provider &rarr; DLR Return
+            Full end-to-end switching pipeline: Downstream Customer Ingress &rarr; Routing &rarr; Upstream Providers &rarr; DLR Return
           </p>
         </div>
 
-        <Button
-          onClick={handleSimulate}
-          disabled={isSimulating}
-          variant="dark" size="sm" className="self-start sm:self-auto"
-        >
-          <RotateCw className={`w-3.5 h-3.5 text-blue-400 ${isSimulating ? "animate-spin" : ""}`} />
-          <span>Simulate Message Lifecycle</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/routing">
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Routing Policies ({rules.length})</span>
+            </Link>
+          </Button>
+
+          <Button asChild variant="outline" size="sm">
+            <Link href="/route-groups">
+              <Network className="w-3.5 h-3.5" />
+              <span>Route Groups ({routeGroups.length})</span>
+            </Link>
+          </Button>
+
+          <Button onClick={loadData} disabled={isRefreshing} size="sm">
+            <RotateCw className={`w-3.5 h-3.5 text-white ${isRefreshing ? "animate-spin" : ""}`} />
+            <span>Refresh Engine</span>
+          </Button>
+        </div>
       </div>
 
       {/* Stage Statistics Matrix */}
@@ -178,7 +225,7 @@ export default function SwitchingPage() {
           <strong className="text-sm font-sans text-slate-900">{formatNumber(stats.submitted)}</strong>
         </div>
         <div className="bg-white border border-slate-200 p-2.5 rounded shadow-xs border-l-2 border-l-cyan-600">
-          <span className="text-[10px] text-slate-400 block uppercase">6. Upstream Ack</span>
+          <span className="text-[10px] text-slate-400 block uppercase">6. Carrier Ack</span>
           <strong className="text-sm font-sans text-cyan-800">{formatNumber(stats.supplierAccepted)}</strong>
         </div>
         <div className="bg-white border border-slate-200 p-2.5 rounded shadow-xs border-l-2 border-l-emerald-600">
@@ -227,7 +274,7 @@ export default function SwitchingPage() {
               </div>
 
               <div className="mt-3 pt-2 border-t border-slate-900 font-mono text-[10px]">
-                <div className="text-emerald-400 font-semibold">{stg.volume}</div>
+                <div className="text-emerald-400 font-semibold truncate">{stg.volume}</div>
                 <div className="text-slate-500">{stg.metric}</div>
               </div>
 
@@ -250,60 +297,88 @@ export default function SwitchingPage() {
               Real-Time Message Switching & State Mapping
             </h2>
           </div>
-          <span className="text-xs font-mono text-slate-400">
-            Showing recent processed packet transmissions
-          </span>
+          <Button asChild variant="ghost" size="sm" className="text-xs font-mono text-blue-600">
+            <Link href="/traffic">
+              View All Traffic &rarr;
+            </Link>
+          </Button>
         </div>
 
-        <div className="overflow-x-auto">
-          <Table className="w-full text-xs text-left font-mono text-[11px]">
-            <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-              <TableRow>
-                <TableHead className="py-2.5 px-3">Internal Message ID</TableHead>
-                <TableHead className="py-2.5 px-3 font-sans">Downstream Client</TableHead>
-                <TableHead className="py-2.5 px-3">Client Reference</TableHead>
-                <TableHead className="py-2.5 px-3">Destination</TableHead>
-                <TableHead className="py-2.5 px-3">Selected Route</TableHead>
-                <TableHead className="py-2.5 px-3">Upstream Provider</TableHead>
-                <TableHead className="py-2.5 px-3">Supplier MsgID</TableHead>
-                <TableHead className="py-2.5 px-3">Ack Latency</TableHead>
-                <TableHead className="py-2.5 px-3">DLR State</TableHead>
-                <TableHead className="py-2.5 px-3 text-right font-sans">Inspect</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
-              {messages.map((m) => (
-                <TableRow key={m.internalMessageId} className="hover:bg-slate-50/80 transition">
-                  <TableCell className="py-2.5 px-3">
-                    <span className="font-bold text-blue-600">{m.internalMessageId}</span>
-                    <span className="block text-[10px] text-slate-400">{m.submissionTime.slice(11, 19)}</span>
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 font-sans">
-                    <span className="font-semibold text-slate-800 block">{m.customerName}</span>
-                    <span className="text-[10px] text-slate-400 font-mono">{m.connectionType}</span>
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-600">{m.customerMessageRef}</TableCell>
-                  <TableCell className="py-2.5 px-3 font-bold text-slate-800">{m.destinationNumber}</TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-700">{m.routeName}</TableCell>
-                  <TableCell className="py-2.5 px-3 font-medium text-slate-900">{m.supplierName}</TableCell>
-                  <TableCell className="py-2.5 px-3 text-blue-700 font-bold">{m.supplierMessageId}</TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-700">{m.supplierResponseLatencyMs} ms</TableCell>
-                  <TableCell className="py-2.5 px-3">
-                    <StatusBadge status={m.deliveryStatus} />
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-right font-sans">
-                    <Button
-                      onClick={() => setSelectedMessage(m)}
-                      variant="ghost-primary" size="xs"
-                    >
-                      Detail
-                    </Button>
-                  </TableCell>
+        {loading ? (
+          <div className="p-12 text-center font-mono text-xs text-slate-500 space-y-3">
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600 mx-auto" />
+            <p>Loading switching engine messages, please wait...</p>
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="p-8 text-center font-mono text-xs text-slate-500 space-y-2">
+            <p className="font-semibold text-slate-700">No active SMS packets currently in transit</p>
+            <p className="text-[11px] text-slate-400">Incoming HTTP API and SMPP traffic will stream here dynamically.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table className="w-full text-xs text-left font-mono text-[11px]">
+              <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                <TableRow>
+                  <TableHead className="py-2.5 px-3">Internal Message ID</TableHead>
+                  <TableHead className="py-2.5 px-3 font-sans">Downstream Client</TableHead>
+                  <TableHead className="py-2.5 px-3">Sender ID</TableHead>
+                  <TableHead className="py-2.5 px-3">Destination</TableHead>
+                  <TableHead className="py-2.5 px-3">Selected Route</TableHead>
+                  <TableHead className="py-2.5 px-3">Upstream Carrier</TableHead>
+                  <TableHead className="py-2.5 px-3">Attempts</TableHead>
+                  <TableHead className="py-2.5 px-3">Latency</TableHead>
+                  <TableHead className="py-2.5 px-3">DLR State</TableHead>
+                  <TableHead className="py-2.5 px-3 text-right font-sans">Inspect</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody className="divide-y divide-slate-100">
+                {messages.map((m) => (
+                  <TableRow key={m.id} className="hover:bg-slate-50/80 transition">
+                    <TableCell className="py-2.5 px-3">
+                      <span className="font-bold text-blue-600">{m.messageId}</span>
+                      <span className="block text-[10px] text-slate-400">{m.timestamp ? m.timestamp.slice(11, 19) : ""}</span>
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 font-sans">
+                      <span className="font-semibold text-slate-800 block">{m.customerName}</span>
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-600 font-bold">{m.senderId}</TableCell>
+                    <TableCell className="py-2.5 px-3 font-bold text-slate-800">{m.destination}</TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-700">{m.routeRuleName}</TableCell>
+                    <TableCell className="py-2.5 px-3 font-medium text-slate-900">{m.supplierName}</TableCell>
+                    <TableCell className="py-2.5 px-3 font-mono font-bold text-slate-700">
+                      {m.attemptsCount} {m.attemptsCount > 1 ? "(Failover)" : ""}
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-700">{m.latencyMs} ms</TableCell>
+                    <TableCell className="py-2.5 px-3">
+                      <StatusBadge status={m.status} />
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-right font-sans">
+                      <Button
+                        onClick={async () => {
+                          try {
+                            const res = await trafficApi.getMessageDetails(m.id);
+                            if (res.success) {
+                              setSelectedMessage(res.data);
+                            } else {
+                              setSelectedMessage(m);
+                            }
+                          } catch {
+                            setSelectedMessage(m);
+                          }
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs text-blue-600 hover:text-blue-800"
+                      >
+                        Detail
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
       </Card>
 
       {/* Message Inspection Drawer */}
