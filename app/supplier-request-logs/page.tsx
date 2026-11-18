@@ -19,7 +19,7 @@ export default function SupplierRequestLogsPage() {
           Upstream Carrier Request & Dispatch Logs
         </h1>
         <p className="text-xs text-slate-500 font-mono mt-0.5">
-          Auditing HTTP and SMPP dispatches sent from Sales Boostify to upstream SMS providers
+          Auditing HTTP and SMPP dispatches sent from Revox Telecom to upstream SMS providers
         </p>
       </div>
 

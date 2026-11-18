@@ -38,7 +38,7 @@ export default function SmppAccountsPage() {
     maxSessions: 4,
     tpsLimit: 150,
     allowedIps: "103.45.67.89",
-    allowedSenderIds: "INFO, ALERT, BOOSTIFY",
+    allowedSenderIds: "INFO, ALERT, REVOX",
     allowedDestinations: "977*",
     status: "Active" as "Active" | "Suspended" | "Offline",
   });
@@ -63,7 +63,7 @@ export default function SmppAccountsPage() {
       systemId: formData.systemId.toLowerCase(),
       customerId: formData.customerId,
       customerName: customer?.name || "Wholesale Gateway",
-      host: "smpp.salesboostify.com",
+      host: "smpp.revoxtelecom.com",
       port: 2775,
       bindType: formData.bindType,
       maxSessions: Number(formData.maxSessions) || 4,
@@ -76,7 +76,7 @@ export default function SmppAccountsPage() {
     });
 
     toast.success(`SMPP Account '${formData.systemId}' provisioned successfully!`, {
-      description: "Host: smpp.salesboostify.com:2775. Port listening for customer bind.",
+      description: "Host: smpp.revoxtelecom.com:2775. Port listening for customer bind.",
     });
 
     setIsCreateModalOpen(false);
@@ -88,14 +88,14 @@ export default function SmppAccountsPage() {
       maxSessions: 4,
       tpsLimit: 150,
       allowedIps: "103.45.67.89",
-      allowedSenderIds: "INFO, ALERT, BOOSTIFY",
+      allowedSenderIds: "INFO, ALERT, REVOX",
       allowedDestinations: "977*",
       status: "Active",
     });
   };
 
   const copyConnectionSnippet = (systemId: string) => {
-    const text = `SMPP Host: smpp.salesboostify.com\nPort: 2775\nSystem ID: ${systemId}\nBind Type: Transceiver (SMPP v3.4)`;
+    const text = `SMPP Host: smpp.revoxtelecom.com\nPort: 2775\nSystem ID: ${systemId}\nBind Type: Transceiver (SMPP v3.4)`;
     navigator.clipboard.writeText(text);
     toast.success("Copied SMPP connection details to clipboard");
   };
@@ -132,7 +132,7 @@ export default function SmppAccountsPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 status-pulse-green"></span>
-            <strong className="text-white text-sm">Sales Boostify SMPP Server Ingress</strong>
+            <strong className="text-white text-sm">Revox Telecom SMPP Server Ingress</strong>
           </div>
           <p className="text-slate-400 text-[11px]">
             Wholesale customers connect directly via TCP/IP to our carrier switching daemon on port 2775.
@@ -142,7 +142,7 @@ export default function SmppAccountsPage() {
         <div className="flex flex-wrap items-center gap-3 bg-slate-950 p-2.5 rounded border border-slate-800 text-xs">
           <div>
             <span className="text-slate-500 block text-[10px]">HOST:</span>
-            <strong className="text-blue-400">smpp.salesboostify.com</strong>
+            <strong className="text-blue-400">smpp.revoxtelecom.com</strong>
           </div>
           <div className="border-l border-slate-800 pl-3">
             <span className="text-slate-500 block text-[10px]">PORT:</span>

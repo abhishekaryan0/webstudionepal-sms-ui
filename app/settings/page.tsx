@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 
 export default function SettingsPage() {
-  const [platformName, setPlatformName] = useState("Sales Boostify");
+  const [platformName, setPlatformName] = useState("Revox Telecom");
   const [tagline, setTagline] = useState("Wholesale SMS Connectivity & Switching");
   const [dlrValidityHours, setDlrValidityHours] = useState(48);
   const [defaultCurrency, setDefaultCurrency] = useState("USD");

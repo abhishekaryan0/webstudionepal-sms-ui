@@ -25,7 +25,7 @@ export default function PendingMessagesPage() {
           Pending & In-Flight Message Buffer
         </h1>
         <p className="text-xs text-slate-500 font-mono mt-0.5">
-          Messages accepted by Sales Boostify and submitted to upstream carriers, currently awaiting final DLR
+          Messages accepted by Revox Telecom and submitted to upstream carriers, currently awaiting final DLR
         </p>
       </div>
 

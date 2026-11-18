@@ -18,7 +18,7 @@ export default function SupplierSmppPage() {
           Upstream SMPP Client Connections
         </h1>
         <p className="text-xs text-slate-500 font-mono mt-0.5">
-          Outbound SMPP v3.4 transceiver sessions connecting Sales Boostify to upstream carrier SMSCs
+          Outbound SMPP v3.4 transceiver sessions connecting Revox Telecom to upstream carrier SMSCs
         </p>
       </div>
 

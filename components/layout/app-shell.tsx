@@ -39,7 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span className="text-white font-semibold">
-              SALES BOOSTIFY SWITCHING CONSOLE
+              REVOX TELECOM SWITCHING CONSOLE
             </span>
             <span className="text-slate-400 hidden md:inline">
               | Upstream Provider: Nepal SMS Provider (HTTP API v2)
@@ -49,8 +49,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
           <div className="flex items-center gap-2 text-slate-300 text-[10px]">
-            <span className="bg-blue-900/60 text-blue-300 px-1.5 py-0.5 rounded border border-blue-700/50">
-              Demo Environment (Mock Interconnected)
+            <span className="bg-emerald-950/80 text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-700/50">
+              Production Gateway (Carrier Interconnected)
             </span>
           </div>
         </div>
@@ -61,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Footer */}
         <footer className="h-10 border-t border-slate-200 bg-white px-4 md:px-6 flex items-center justify-between text-xs text-slate-500 font-mono">
           <div>
-            Sales Boostify v2.4.0-NOC &bull; Wholesale SMS Connectivity &
+            Revox Telecom v2.6.0-NOC &bull; Wholesale SMS Connectivity &
             Switching
           </div>
           <div className="flex items-center gap-4 text-[11px]">

@@ -63,7 +63,7 @@ function MessageMappingContent() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Resolve downstream Client Message IDs (CLI-xxx) &rarr; Sales Boostify Internal ID (SB-xxxx) &rarr; Upstream Nepal Supplier ID (NP-xxxx)
+            Resolve downstream Client Message IDs (CLI-xxx) &rarr; Revox Telecom Internal ID (RT-xxxx) &rarr; Upstream Nepal Supplier ID (NP-xxxx)
           </p>
         </div>
       </div>
@@ -83,8 +83,8 @@ function MessageMappingContent() {
           </div>
 
           <div className="bg-slate-950 p-3 rounded border border-blue-900/60">
-            <span className="text-blue-400 text-[10px] block uppercase font-bold">2. Sales Boostify Internal ID</span>
-            <code className="text-white font-bold block text-sm mt-0.5">SB-100001</code>
+            <span className="text-blue-400 text-[10px] block uppercase font-bold">2. Revox Telecom Internal ID</span>
+            <code className="text-white font-bold block text-sm mt-0.5">RT-100001</code>
             <span className="text-[10px] text-slate-400 mt-0.5 block">Unique 64-bit switching transaction ID</span>
           </div>
 
