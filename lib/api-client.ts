@@ -1,6 +1,6 @@
 /**
- * Centralized API Client for Sales Boostify (Revox Telecom)
- * Strictly interacts with the Node.js backend over HTTP REST APIs.
+ * Centralized API Client for Revox Telecom
+ * Strictly interacts with the backend over HTTP REST APIs.
  * Credentials (HttpOnly cookies) are included on all requests.
  */
 
@@ -15,6 +15,29 @@ export interface AuthUser {
   status: "ACTIVE" | "SUSPENDED" | "INACTIVE";
   avatar?: string | null;
   phone?: string | null;
+}
+
+export interface AdminUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  role: "SUPER_ADMIN" | "ADMIN" | "OPERATOR" | "USER";
+  status: "ACTIVE" | "SUSPENDED" | "INACTIVE";
+  avatar?: string | null;
+  phone?: string | null;
+  lastLoginAt?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface ListUsersResponse {
+  items: AdminUserRecord[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export interface ApiResponse<T> {
@@ -81,11 +104,11 @@ export async function apiClient<T>(
   return json as ApiResponse<T>;
 }
 
-// Authentication APIs exposed through the Node.js backend
+// Authentication APIs
 export const authApi = {
   /**
    * POST /api/v1/auth/login
-   * Authenticates user, backend issues secure HttpOnly access & refresh cookies
+   * Authenticates user, issues secure HttpOnly access & refresh cookies
    */
   async login(credentials: {
     email: string;
@@ -136,7 +159,7 @@ export const authApi = {
 
   /**
    * POST /api/v1/auth/change-password
-   * Updates password on backend, revokes previous sessions, sets new cookies
+   * Updates password, revokes previous sessions, sets new cookies
    */
   async changePassword(data: {
     currentPassword: string;
@@ -145,6 +168,82 @@ export const authApi = {
     return apiClient<{ user: AuthUser }>("/auth/change-password", {
       method: "POST",
       body: JSON.stringify(data),
+    });
+  },
+};
+
+// Admin Users APIs
+export const usersApi = {
+  /**
+   * GET /api/v1/users
+   * Lists administrative users from the database
+   */
+  async list(query: {
+    page?: number;
+    limit?: number;
+    search?: string;
+  } = {}): Promise<ApiResponse<ListUsersResponse>> {
+    const params = new URLSearchParams();
+    if (query.page) params.set("page", String(query.page));
+    if (query.limit) params.set("limit", String(query.limit));
+    if (query.search) params.set("search", query.search);
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    return apiClient<ListUsersResponse>(`/users${qs}`, {
+      method: "GET",
+    });
+  },
+
+  /**
+   * GET /api/v1/users/:id
+   */
+  async getById(id: string): Promise<ApiResponse<AdminUserRecord>> {
+    return apiClient<AdminUserRecord>(`/users/${id}`, {
+      method: "GET",
+    });
+  },
+
+  /**
+   * POST /api/v1/users
+   * Creates a new administrative user in the database
+   */
+  async create(data: {
+    name: string;
+    email: string;
+    password?: string;
+    role?: string;
+  }): Promise<ApiResponse<AdminUserRecord>> {
+    return apiClient<AdminUserRecord>("/users", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  /**
+   * PATCH /api/v1/users/:id
+   * Updates an administrative user profile or role
+   */
+  async update(
+    id: string,
+    data: Partial<{
+      name: string;
+      email: string;
+      role: string;
+      password?: string;
+    }>,
+  ): Promise<ApiResponse<AdminUserRecord>> {
+    return apiClient<AdminUserRecord>(`/users/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  },
+
+  /**
+   * DELETE /api/v1/users/:id
+   * Deletes an administrative user
+   */
+  async remove(id: string): Promise<void> {
+    await apiClient(`/users/${id}`, {
+      method: "DELETE",
     });
   },
 };
