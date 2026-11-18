@@ -19,6 +19,7 @@ import {
   User,
 } from "lucide-react";
 import { useAppData } from "@/lib/mock-data/store";
+import { useAuth } from "@/lib/auth-context";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { clearSession } from "@/lib/auth";
@@ -36,13 +37,11 @@ import {
 export function Header({ collapsed }: { collapsed: boolean }) {
   const router = useRouter();
   const { messages, smppSessions, systemEvents, simulateIncomingTraffic } = useAppData();
+  const { user, logout } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const handleSignOut = () => {
-    clearSession();
-    toast.success("Signed out");
-    router.replace("/login");
-    router.refresh();
+  const handleSignOut = async () => {
+    await logout();
   };
 
   // Calculate live TPS across sessions & HTTP
@@ -171,17 +170,21 @@ export function Header({ collapsed }: { collapsed: boolean }) {
         {/* Super Admin User Indicator */}
         <DropdownMenu>
           <DropdownMenuTrigger className="flex items-center gap-2 pl-3 border-l border-slate-200 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
-            <div className="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs font-mono">
-              SA
+            <div className="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-xs font-mono uppercase">
+              {user?.name ? user.name.slice(0, 2) : "SA"}
             </div>
             <div className="hidden sm:flex flex-col text-left">
-              <span className="text-xs font-semibold text-slate-800 leading-tight">Super Administrator</span>
-              <span className="text-[10px] text-slate-500 font-mono">NOC Root Access</span>
+              <span className="text-xs font-semibold text-slate-800 leading-tight">
+                {user?.name || "Super Administrator"}
+              </span>
+              <span className="text-[10px] text-slate-500 font-mono">
+                {user?.role ? `${user.role} Access` : "NOC Root Access"}
+              </span>
             </div>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuLabel className="font-mono text-[11px] text-slate-500">
-              Signed in as root@noc
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="font-mono text-[11px] text-slate-500 truncate">
+              {user?.email ? `Signed in as ${user.email}` : "Signed in as root@noc"}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => router.push("/admin-users")}>

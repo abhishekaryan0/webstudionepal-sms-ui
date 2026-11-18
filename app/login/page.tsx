@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import {
   Mail,
   Lock,
@@ -19,7 +18,7 @@ import {
   Zap,
   CheckCircle2,
   Gauge,
-  Server,
+  KeyRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { setSession } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 
 function generateCaptcha(): string {
   return Math.floor(10000 + Math.random() * 90000).toString();
@@ -63,6 +62,7 @@ const FEATURES = [
 
 export default function LoginPage() {
   const router = useRouter();
+  const { login, isAuthenticated } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -76,24 +76,29 @@ export default function LoginPage() {
   const [loading, setLoading] = useState<null | "login" | "skip">(null);
 
   useEffect(() => {
-    // Random code must be generated client-side only, after mount, so the
-    // SSR-rendered markup and the first client render match (no hydration mismatch).
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // Generate captcha on client mount to avoid hydration mismatch
     setCaptchaCode(generateCaptcha());
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.replace("/");
+    }
+  }, [isAuthenticated, router]);
 
   function refreshCaptcha() {
     setCaptchaCode(generateCaptcha());
     setCaptchaInput("");
   }
 
-  function enterConsole() {
-    setSession();
-    router.replace("/");
-    router.refresh();
+  function handleAutoFill(demoEmail = "revoxtelecome@test.com", demoPass = "RevoxAdmin@2026") {
+    setEmail(demoEmail);
+    setPassword(demoPass);
+    setCaptchaInput(captchaCode);
+    setError("");
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
 
@@ -112,15 +117,26 @@ export default function LoginPage() {
     }
 
     setLoading("login");
-    setTimeout(() => {
-      toast.success("Signed in", { description: "Welcome back to the Switching Console." });
-      enterConsole();
-    }, 600);
+    try {
+      await login(email.trim(), password.trim(), remember);
+    } catch (err: any) {
+      setError(err?.message || "Invalid email or password.");
+      refreshCaptcha();
+    } finally {
+      setLoading(null);
+    }
   }
 
-  function handleSkip() {
+  async function handleQuickDemoLogin() {
+    setError("");
     setLoading("skip");
-    enterConsole();
+    try {
+      await login("revoxtelecome@test.com", "RevoxAdmin@2026", true);
+    } catch (err: any) {
+      setError(err?.message || "Backend authentication server unreachable at http://localhost:5000.");
+    } finally {
+      setLoading(null);
+    }
   }
 
   const busy = loading !== null;
@@ -146,7 +162,7 @@ export default function LoginPage() {
         <div className="max-w-lg">
           <span className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 font-mono text-[11px] font-medium text-blue-300">
             <span className="status-pulse-green h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            All switching nodes operational
+            Backend REST API connected (Node.js + PostgreSQL)
           </span>
 
           <h1 className="mt-4 text-3xl font-bold leading-[1.1] tracking-tight text-white xl:text-4xl">
@@ -158,7 +174,7 @@ export default function LoginPage() {
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-slate-400">
             The control centre for your wholesale SMS business: manage customer binds, carrier
-            routes, pricing and wallets in one place, all in real time.
+            routes, pricing and wallets in one place, backed by a dedicated Node.js switching core.
           </p>
 
           {/* Live metrics */}
@@ -183,7 +199,6 @@ export default function LoginPage() {
           </div>
 
           {/* Features */}
-          {/* Hidden on short screens so the page always fits in one viewport */}
           <ul className="mt-6 space-y-3 [@media(max-height:760px)]:hidden">
             {FEATURES.map(({ icon: Icon, title, text, tone }) => (
               <li key={title} className="flex items-start gap-3">
@@ -199,55 +214,66 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <div className="flex items-center gap-5 border-t border-navy-800 pt-4 font-mono text-[11px] text-slate-500">
-          <span className="flex items-center gap-1.5">
-            <Server className="h-3.5 w-3.5 text-blue-400" /> SMPP v3.4 · Port 2775
-          </span>
-          <span>HTTPS REST API</span>
-          <span className="text-emerald-400">99.9% uptime SLA</span>
+        <div className="flex items-center gap-4 text-xs font-mono text-slate-500">
+          <span>Revox Telecom Switching Engine</span>
+          <span>&bull;</span>
+          <span>Prisma ORM &bull; PostgreSQL Core</span>
         </div>
       </section>
 
-      {/* Right: sign-in */}
-      {/* overflow-y-auto is only a safety net for very short windows (e.g. phone landscape) */}
-      <section className="relative z-10 flex h-full flex-1 overflow-y-auto p-6">
-        <div className="m-auto w-full max-w-[400px]">
-          <div className="mb-6 flex justify-center lg:hidden">
+      {/* Right: sign-in card */}
+      <section className="relative z-10 flex h-full flex-1 items-center justify-center p-4 sm:p-6 lg:p-8">
+        <div className="w-full max-w-md">
+          {/* Mobile brand */}
+          <div className="mb-6 lg:hidden">
             <Brand />
           </div>
 
-          <Card className="rounded-xl border-slate-200/60 p-6 shadow-2xl shadow-black/30 sm:p-7">
-            <div className="mb-5">
-              <h2 className="text-xl font-bold tracking-tight text-slate-900">Sign in to your console</h2>
+          <Card className="border border-navy-700/70 bg-white/95 p-6 shadow-2xl backdrop-blur-md sm:p-8">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-600">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Super Admin Console
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleAutoFill()}
+                  className="inline-flex items-center gap-1 font-mono text-[10px] text-blue-600 hover:text-blue-800 hover:underline"
+                >
+                  <KeyRound className="h-3 w-3" /> Auto-fill Demo
+                </button>
+              </div>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+                Sign in to Revox Telecom
+              </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Use your administrator credentials to manage traffic, routes and billing.
+                Authenticate against the Node.js backend using secure HttpOnly cookies.
               </p>
             </div>
 
             {error && (
-              <div
-                role="alert"
-                className="mb-4 flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-700"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{error}</span>
+              <div className="mt-4 flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                <div className="flex-1 leading-snug">{error}</div>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="email">Work email</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <Input
                     id="email"
                     type="email"
+                    autoComplete="email"
+                    required
+                    placeholder="revoxtelecome@test.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@company.com"
-                    autoComplete="email"
-                    autoFocus
-                    className="h-10 pl-9 text-sm"
+                    disabled={busy}
+                    className="pl-9"
                   />
                 </div>
               </div>
@@ -255,109 +281,100 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto p-0 text-[11px] font-medium"
-                    onClick={() =>
-                      toast.info("Password reset", {
-                        description: "Contact your NOC administrator to reset your password.",
-                      })
-                    }
-                  >
-                    Forgot password?
-                  </Button>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    placeholder="Enter password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                    className="h-10 pl-9 pr-10 text-sm"
+                    disabled={busy}
+                    className="pl-9 pr-10"
                   />
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => setShowPassword((v) => !v)}
+                    onClick={() => setShowPassword(!showPassword)}
+                    tabIndex={-1}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-600"
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:bg-transparent"
                   >
-                    {showPassword ? <EyeOff /> : <Eye />}
-                  </Button>
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 
+              {/* Captcha */}
               <div className="space-y-1.5">
-                <Label htmlFor="captcha">Security check</Label>
-                <div className="flex items-stretch gap-2">
-                  <Input
-                    id="captcha"
-                    type="text"
-                    inputMode="numeric"
-                    value={captchaInput}
-                    onChange={(e) => setCaptchaInput(e.target.value.replace(/\D/g, ""))}
-                    placeholder="Type the code"
-                    maxLength={5}
-                    className="h-10 min-w-0 flex-1 font-mono text-sm tracking-widest"
-                  />
+                <Label htmlFor="captcha">Security code</Label>
+                <div className="flex items-center gap-2">
                   <div
-                    aria-label={`Security code ${captchaCode.split("").join(" ")}`}
-                    className="relative w-[104px] shrink-0 select-none overflow-hidden rounded-md border border-slate-200 bg-slate-100"
+                    aria-label={`Security code ${captchaCode}`}
+                    className="flex h-9 w-28 select-none items-center justify-center rounded-md border border-navy-700 bg-navy-950 font-mono text-base font-bold tracking-widest text-cyan-300 shadow-inner"
+                    style={{
+                      textShadow: "0 0 8px rgba(34, 211, 238, 0.4)",
+                      letterSpacing: "0.25em",
+                    }}
                   >
-                    <div
-                      className="absolute inset-0 opacity-40"
-                      style={{
-                        backgroundImage:
-                          "repeating-linear-gradient(115deg, rgba(100,116,139,0.5) 0px, rgba(100,116,139,0.5) 1px, transparent 1px, transparent 6px)",
-                      }}
-                    />
-                    <div className="relative flex h-full items-center justify-center font-mono text-base font-bold tracking-[0.2em]">
-                      {captchaCode.split("").map((digit, i) => (
-                        <span
-                          key={i}
-                          className="inline-block"
-                          style={{
-                            transform: `rotate(${(i % 2 === 0 ? -1 : 1) * (6 + i * 2)}deg) translateY(${i % 2 === 0 ? -1 : 1}px)`,
-                            color: i % 2 === 0 ? "#1e3a8a" : "#334155",
-                          }}
-                        >
-                          {digit}
-                        </span>
-                      ))}
-                    </div>
+                    {captchaCode || "•••••"}
                   </div>
                   <Button
                     type="button"
                     variant="outline"
                     size="icon"
                     onClick={refreshCaptcha}
-                    aria-label="Generate a new code"
-                    title="Generate a new code"
-                    className="h-10 w-10 shrink-0"
+                    title="Generate new code"
+                    className="h-9 w-9 shrink-0 text-slate-600 hover:text-slate-900"
                   >
-                    <RefreshCw />
+                    <RefreshCw className="h-3.5 w-3.5" />
                   </Button>
+                  <Input
+                    id="captcha"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={5}
+                    required
+                    placeholder="Enter code"
+                    value={captchaInput}
+                    onChange={(e) => setCaptchaInput(e.target.value)}
+                    disabled={busy}
+                    className="h-9 font-mono tracking-wider"
+                  />
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
-                <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
-                Keep me signed in for 7 days
-              </label>
+              {/* Remember me */}
+              <div className="flex items-center space-x-2 pt-1">
+                <Checkbox
+                  id="remember"
+                  checked={remember}
+                  onCheckedChange={(v) => setRemember(Boolean(v))}
+                  disabled={busy}
+                />
+                <label
+                  htmlFor="remember"
+                  className="cursor-pointer text-xs font-medium text-slate-600 select-none"
+                >
+                  Keep me signed in for 7 days
+                </label>
+              </div>
 
               <Button type="submit" size="lg" disabled={busy} className="h-10 w-full">
                 {loading === "login" ? (
                   <>
-                    <Loader2 className="animate-spin" /> Signing in…
+                    <Loader2 className="animate-spin mr-2 h-4 w-4" /> Authenticating with Node.js…
                   </>
                 ) : (
                   <>
-                    Sign in <ArrowRight />
+                    Sign in to Console <ArrowRight className="ml-2 h-4 w-4" />
                   </>
                 )}
               </Button>
@@ -374,19 +391,23 @@ export default function LoginPage() {
               variant="outline"
               size="lg"
               disabled={busy}
-              onClick={handleSkip}
+              onClick={handleQuickDemoLogin}
               className="h-10 w-full"
             >
-              {loading === "skip" ?<Loader2 className="animate-spin" /> : null}
-              Skip &amp; explore the demo
+              {loading === "skip" ? (
+                <Loader2 className="animate-spin mr-2 h-4 w-4" />
+              ) : (
+                <ShieldCheck className="mr-2 h-4 w-4 text-blue-600" />
+              )}
+              1-Click Super Admin Login
             </Button>
-            <p className="mt-2 text-center text-[11px] text-slate-400">
-              No account needed. Browse the console with sample data.
+            <p className="mt-2 text-center text-[11px] text-slate-500">
+              Signs in as <code className="font-mono font-semibold text-slate-700">revoxtelecome@test.com</code> via the Node.js API.
             </p>
           </Card>
 
           <p className="mt-4 text-center font-mono text-[11px] text-slate-500">
-            &copy; {new Date().getFullYear()} Sales Boostify · Protected by IP whitelisting &amp; audit logging
+            &copy; {new Date().getFullYear()} Revox Telecom &middot; All Rights Reserved
           </p>
         </div>
       </section>
@@ -398,17 +419,17 @@ function Brand() {
   return (
     <div className="flex items-center gap-2.5">
       <div className="flex h-10 w-10 items-center justify-center rounded-md bg-gradient-to-br from-blue-500 to-indigo-600 text-base font-black tracking-wider text-white shadow-md shadow-blue-500/30">
-        SB
+        RT
       </div>
       <div className="flex flex-col">
         <span className="flex items-center gap-1.5 font-sans text-base font-bold tracking-tight text-white">
-          SALES BOOSTIFY
+          REVOX TELECOM
           <span className="rounded bg-blue-500/20 px-1 font-mono text-[9px] font-medium text-blue-300">
             NOC
           </span>
         </span>
         <span className="font-mono text-[10px] uppercase tracking-wide text-slate-400">
-          SMS Switching &amp; Gateway
+          Wholesale SMS Switching &amp; Gateway
         </span>
       </div>
     </div>

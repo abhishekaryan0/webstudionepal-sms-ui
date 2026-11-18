@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { SESSION_COOKIE } from "@/lib/auth";
 
 // Every page is private except /login.
 export function proxy(request: NextRequest) {
-  const isLoggedIn = request.cookies.get(SESSION_COOKIE)?.value === "true";
+  // Check for the backend-issued HttpOnly access or refresh token
+  const hasAuthToken =
+    request.cookies.has("access_token") || request.cookies.has("refresh_token");
   const isLoginPage = request.nextUrl.pathname === "/login";
 
-  if (!isLoggedIn && !isLoginPage) {
+  if (!hasAuthToken && !isLoginPage) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if (isLoggedIn && isLoginPage) {
+  if (hasAuthToken && isLoginPage) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 

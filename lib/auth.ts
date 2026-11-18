@@ -1,10 +1,11 @@
-// Simple demo auth (no DB): a single cookie marks the user as logged in.
-export const SESSION_COOKIE = "session_auth";
+import { authApi } from "./api-client";
 
-export function setSession() {
-  document.cookie = `${SESSION_COOKIE}=true; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`;
-}
+export const SESSION_COOKIE = "access_token";
 
-export function clearSession() {
-  document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0`;
+export async function clearSession() {
+  try {
+    await authApi.logout();
+  } catch {
+    // ignore network errors on signout
+  }
 }
