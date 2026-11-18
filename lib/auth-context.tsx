@@ -42,6 +42,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (error) {
       setUser(null);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("revox_access_token");
+        } catch {
+          // Ignore localStorage errors
+        }
+      }
     } finally {
       setIsLoading(false);
     }
@@ -57,9 +64,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const isPublic = PUBLIC_ROUTES.includes(pathname);
     if (!user && !isPublic) {
-      router.replace("/login");
+      if (typeof window !== "undefined") {
+        window.location.href = "/login";
+      } else {
+        router.replace("/login");
+      }
     } else if (user && isPublic) {
-      router.replace("/");
+      if (typeof window !== "undefined") {
+        window.location.href = "/";
+      } else {
+        router.replace("/");
+      }
     }
   }, [user, isLoading, pathname, router]);
 
@@ -71,8 +86,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         toast.success("Signed in successfully", {
           description: `Welcome back, ${response.data.user.name}.`,
         });
-        router.replace("/");
-        router.refresh();
+        if (typeof window !== "undefined") {
+          window.location.href = "/";
+        } else {
+          router.replace("/");
+        }
       }
     } catch (err) {
       const message =
@@ -88,11 +106,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Still clear local state on network error
     } finally {
       setUser(null);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.removeItem("revox_access_token");
+        } catch {
+          // Ignore
+        }
+      }
       toast.success("Signed out", {
         description: "You have been disconnected from the switching console.",
       });
-      router.replace("/login");
-      router.refresh();
+      if (typeof window !== "undefined") {
+        window.location.href = "/login";
+      } else {
+        router.replace("/login");
+      }
     }
   };
 

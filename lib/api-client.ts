@@ -78,6 +78,18 @@ export async function apiClient<T>(
     Accept: "application/json",
   };
 
+  // Cross-domain fallback: attach Bearer token from localStorage if present
+  if (typeof window !== "undefined") {
+    try {
+      const storedToken = localStorage.getItem("revox_access_token");
+      if (storedToken) {
+        defaultHeaders["Authorization"] = `Bearer ${storedToken}`;
+      }
+    } catch {
+      // Ignore localStorage access restrictions if in restrictive iframe
+    }
+  }
+
   const response = await fetch(url, {
     ...options,
     credentials: "include", // Required for sending & receiving secure HttpOnly cookies
@@ -116,11 +128,25 @@ export const authApi = {
     email: string;
     password: string;
     remember?: boolean;
-  }): Promise<ApiResponse<{ user: AuthUser }>> {
-    return apiClient<{ user: AuthUser }>("/auth/login", {
+  }): Promise<
+    ApiResponse<{ user: AuthUser; accessToken?: string; refreshToken?: string }>
+  > {
+    const res = await apiClient<{
+      user: AuthUser;
+      accessToken?: string;
+      refreshToken?: string;
+    }>("/auth/login", {
       method: "POST",
       body: JSON.stringify(credentials),
     });
+    if (res.data?.accessToken && typeof window !== "undefined") {
+      try {
+        localStorage.setItem("revox_access_token", res.data.accessToken);
+      } catch {
+        // Ignore localStorage errors
+      }
+    }
+    return res;
   },
 
   /**
@@ -128,6 +154,13 @@ export const authApi = {
    * Revokes session on backend and clears HttpOnly auth cookies
    */
   async logout(): Promise<ApiResponse<{ loggedOut: boolean }>> {
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem("revox_access_token");
+      } catch {
+        // Ignore localStorage errors
+      }
+    }
     return apiClient<{ loggedOut: boolean }>("/auth/logout", {
       method: "POST",
     });
