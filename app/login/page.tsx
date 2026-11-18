@@ -231,6 +231,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email.trim(), password.trim(), remember);
+      router.push("/");
     } catch (err: any) {
       setError(err?.message || "Invalid credentials. Please verify your email and password.");
       refreshCaptcha();
