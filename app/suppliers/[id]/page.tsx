@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -32,15 +32,29 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 
+import { suppliersApi, type SupplierRecord } from "@/lib/api-client";
+
 export default function SupplierDetailPage() {
   const params = useParams();
   const supplierId = params?.id as string;
-  const { suppliers, messages, dlrRecords, supplierPricing, supplierRequestLogs, testSupplierConnection } = useAppData();
+  const { suppliers, messages, dlrRecords, supplierPricing, supplierRequestLogs } = useAppData();
 
-  const supplier = suppliers.find((s) => s.id === supplierId) || suppliers[0];
+  const [liveSupplier, setLiveSupplier] = useState<SupplierRecord | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
   const [selectedMessage, setSelectedMessage] = useState<SmsMessage | null>(null);
   const [isPinging, setIsPinging] = useState(false);
+
+  useEffect(() => {
+    if (!supplierId) return;
+    suppliersApi.getById(supplierId).then((res) => {
+      if (res.success && res.data) {
+        setLiveSupplier(res.data);
+      }
+    }).catch(() => {});
+  }, [supplierId]);
+
+  const fallbackSupplier = suppliers.find((s) => s.id === supplierId) || suppliers[0];
+  const supplier = liveSupplier || fallbackSupplier;
 
   const supMessages = messages.filter((m) => m.supplierId === supplier.id);
   const supDlr = dlrRecords.filter((d) => d.supplierId === supplier.id);
@@ -63,12 +77,21 @@ export default function SupplierDetailPage() {
   const handlePing = async () => {
     setIsPinging(true);
     try {
-      const res = await testSupplierConnection(supplier.id);
-      toast.success(`Heartbeat to ${supplier.name} succeeded!`, {
-        description: `HTTP Status: ${res.status} | Latency: ${res.latency}ms`,
-      });
-    } catch {
-      toast.error("Heartbeat timed out");
+      const res = await suppliersApi.testConnection(supplier.id);
+      if (res.data?.success) {
+        toast.success(`Heartbeat to ${supplier.name} succeeded!`, {
+          description: `Status: ${res.data.status} | Latency: ${res.data.latencyMs}ms`,
+        });
+      } else {
+        toast.warning(`Heartbeat to ${supplier.name}: ${res.data?.status || "Degraded"}`, {
+          description: res.data?.message || "Upstream returned non-200 or timeout",
+        });
+      }
+      suppliersApi.getById(supplier.id).then((r) => {
+        if (r.success && r.data) setLiveSupplier(r.data);
+      }).catch(() => {});
+    } catch (err: any) {
+      toast.error("Heartbeat timed out", { description: err?.message });
     } finally {
       setIsPinging(false);
     }
@@ -137,7 +160,7 @@ export default function SupplierDetailPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <StatCard
                 title="Carrier Deposit Balance"
-                value={formatCurrency(supplier.balance, supplier.currency)}
+                value={formatCurrency(supplier.balance, (supplier as any).currency || (supplier as any).defaultCurrency || "USD")}
                 subtitle="Prepaid Upstream Credit"
                 icon={DollarSign}
                 highlightColor="emerald"
@@ -158,7 +181,7 @@ export default function SupplierDetailPage() {
               />
               <StatCard
                 title="Cost Per SMS"
-                value={`$${supplier.costPerSms.toFixed(4)}`}
+                value={`$${((supplier as any).costPerSms ?? 0.0092).toFixed(4)}`}
                 subtitle="Carrier Base Rate"
                 icon={DollarSign}
                 highlightColor="purple"
@@ -259,7 +282,7 @@ export default function SupplierDetailPage() {
                   <Input
                     type="text"
                     readOnly
-                    value={supplier.username}
+                    value={supplier.username || ""}
                     className="w-full"
                   />
                 </div>
@@ -427,10 +450,10 @@ export default function SupplierDetailPage() {
             <div className="border border-slate-200 rounded-lg p-4 bg-emerald-50">
               <span className="text-emerald-800 uppercase text-[11px] font-semibold">Available Prepaid Deposit</span>
               <div className="text-3xl font-bold text-emerald-900 mt-1">
-                {formatCurrency(supplier.balance, supplier.currency)}
+                {formatCurrency(supplier.balance, (supplier as any).currency || (supplier as any).defaultCurrency || "USD")}
               </div>
               <span className="text-[10px] text-emerald-700 mt-1 block">
-                Estimated coverage: ~{formatNumber(Math.round(supplier.balance / supplier.costPerSms))} SMS at current rate
+                Estimated coverage: ~{formatNumber(Math.round(supplier.balance / ((supplier as any).costPerSms || 0.0092)))} SMS at current rate
               </span>
             </div>
           </div>

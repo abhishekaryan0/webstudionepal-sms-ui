@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   Globe,
@@ -15,39 +15,54 @@ import {
   AlertTriangle,
   Play,
   RotateCw,
+  Loader2,
+  Trash2,
+  Edit2,
+  RefreshCw,
+  SlidersHorizontal,
 } from "lucide-react";
-import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { StatCard } from "@/components/ui/stat-card";
 import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { toast } from "sonner";
-import { Supplier } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { suppliersApi, type SupplierRecord, type SupplierStats, ApiClientError } from "@/lib/api-client";
 
 export default function SuppliersPage() {
-  const { suppliers, addSupplier, testSupplierConnection } = useAppData();
+  const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
+  const [stats, setStats] = useState<SupplierStats>({
+    totalSuppliers: 0,
+    activeSuppliers: 0,
+    totalBalance: 0,
+    totalDailyTraffic: 0,
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [protocolFilter, setProtocolFilter] = useState("ALL");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingSupplier, setEditingSupplier] = useState<SupplierRecord | null>(null);
   const [pingingId, setPingingId] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Form State
+  // Create Form State
   const [formData, setFormData] = useState({
     name: "",
     country: "Nepal",
     protocol: "HTTP" as "HTTP" | "SMPP",
     endpoint: "https://api.nepalsms.net/v2/sms/bulk",
     apiBaseUrl: "https://api.nepalsms.net/v2",
-    sendEndpoint: "/sms/bulk",
     dlrCallbackUrl: "https://api.revoxtelecom.com/v1/supplier/dlr",
-    authType: "ApiKey" as "Bearer" | "Basic" | "ApiKey" | "SMPP_Credentials",
+    authType: "API_KEY" as "API_KEY" | "BEARER" | "BASIC" | "SMPP_CREDENTIALS" | "QUERY_PARAM" | "CUSTOM",
     username: "revoxtelecom_gw",
-    apiKey: "••••••••••••",
+    password: "",
+    apiKey: "",
     defaultSenderId: "REVOX",
     costPerSms: 0.0092,
     currency: "USD",
@@ -55,68 +70,234 @@ export default function SuppliersPage() {
     tpsLimit: 200,
     timeoutMs: 3500,
     retryCount: 3,
-    status: "Active" as "Active" | "Maintenance" | "Disabled",
-    connectionStatus: "Connected" as "Connected" | "Degraded" | "Disconnected" | "Testing",
+    status: "ACTIVE" as "ACTIVE" | "INACTIVE" | "SUSPENDED" | "MAINTENANCE",
   });
 
-  const filteredSuppliers = suppliers.filter((s) => {
-    const matchesSearch =
-      s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.country.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesProto = protocolFilter === "ALL" || s.protocol === protocolFilter;
-    return matchesSearch && matchesProto;
+  // Edit Form State
+  const [editFormData, setEditFormData] = useState({
+    name: "",
+    country: "",
+    protocol: "HTTP" as "HTTP" | "SMPP",
+    endpoint: "",
+    apiBaseUrl: "",
+    dlrCallbackUrl: "",
+    authType: "API_KEY" as "API_KEY" | "BEARER" | "BASIC" | "SMPP_CREDENTIALS" | "QUERY_PARAM" | "CUSTOM",
+    username: "",
+    password: "",
+    apiKey: "",
+    defaultSenderId: "REVOX",
+    costPerSms: 0.01,
+    currency: "USD",
+    balance: 0,
+    tpsLimit: 100,
+    timeoutMs: 3500,
+    retryCount: 3,
+    status: "ACTIVE" as "ACTIVE" | "INACTIVE" | "SUSPENDED" | "MAINTENANCE",
   });
 
-  const handleCreate = (e: React.FormEvent) => {
+  const fetchSuppliers = useCallback(async () => {
+    try {
+      const res = await suppliersApi.list({
+        search: searchTerm.trim() || undefined,
+        protocol: protocolFilter !== "ALL" ? protocolFilter : undefined,
+      });
+
+      if (res.success && res.data) {
+        setSuppliers(res.data.items);
+        if (res.data.stats) {
+          setStats(res.data.stats);
+        }
+      }
+    } catch (err) {
+      const message = err instanceof ApiClientError ? err.message : "Failed to load suppliers from backend";
+      toast.error(message);
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }, [searchTerm, protocolFilter]);
+
+  useEffect(() => {
+    fetchSuppliers();
+  }, [fetchSuppliers]);
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    fetchSuppliers();
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name) {
+    if (!formData.name.trim()) {
       toast.error("Please enter a supplier name");
       return;
     }
 
-    addSupplier({
-      name: formData.name,
-      country: formData.country,
-      protocol: formData.protocol,
-      endpoint: formData.endpoint,
-      apiBaseUrl: formData.apiBaseUrl,
-      sendEndpoint: formData.sendEndpoint,
-      dlrCallbackUrl: formData.dlrCallbackUrl,
-      authType: formData.authType,
-      username: formData.username,
-      apiKey: formData.apiKey,
-      defaultSenderId: formData.defaultSenderId,
-      costPerSms: Number(formData.costPerSms) || 0.01,
-      currency: formData.currency,
-      balance: Number(formData.balance) || 5000,
-      tpsLimit: Number(formData.tpsLimit) || 150,
-      timeoutMs: Number(formData.timeoutMs) || 3000,
-      retryCount: Number(formData.retryCount) || 2,
-      status: formData.status,
-      connectionStatus: "Connected",
-    });
+    setIsSubmitting(true);
+    try {
+      const res = await suppliersApi.create({
+        name: formData.name.trim(),
+        country: formData.country.trim(),
+        protocol: formData.protocol,
+        endpoint: formData.endpoint.trim(),
+        apiBaseUrl: formData.apiBaseUrl.trim() || undefined,
+        dlrCallbackUrl: formData.dlrCallbackUrl.trim() || undefined,
+        authType: formData.authType,
+        username: formData.username.trim() || undefined,
+        password: formData.password.trim() || undefined,
+        apiKey: formData.apiKey.trim() || undefined,
+        defaultSenderId: formData.defaultSenderId.trim() || "REVOX",
+        costPerSms: Number(formData.costPerSms) || 0.01,
+        currency: formData.currency,
+        balance: Number(formData.balance) || 0,
+        tpsLimit: Number(formData.tpsLimit) || 100,
+        timeoutMs: Number(formData.timeoutMs) || 3500,
+        retryCount: Number(formData.retryCount) || 3,
+        status: formData.status,
+      });
 
-    toast.success(`Upstream Supplier '${formData.name}' created!`);
-    setIsAddModalOpen(false);
+      if (res.success) {
+        toast.success(`Upstream Carrier '${res.data.name}' created!`, {
+          description: `Assigned code: ${res.data.code}`,
+        });
+        setIsAddModalOpen(false);
+        setFormData({
+          name: "",
+          country: "Nepal",
+          protocol: "HTTP",
+          endpoint: "https://api.nepalsms.net/v2/sms/bulk",
+          apiBaseUrl: "https://api.nepalsms.net/v2",
+          dlrCallbackUrl: "https://api.revoxtelecom.com/v1/supplier/dlr",
+          authType: "API_KEY",
+          username: "revoxtelecom_gw",
+          password: "",
+          apiKey: "",
+          defaultSenderId: "REVOX",
+          costPerSms: 0.0092,
+          currency: "USD",
+          balance: 10000,
+          tpsLimit: 200,
+          timeoutMs: 3500,
+          retryCount: 3,
+          status: "ACTIVE",
+        });
+        fetchSuppliers();
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to create supplier");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openEditModal = (sup: SupplierRecord) => {
+    setEditingSupplier(sup);
+    setEditFormData({
+      name: sup.name,
+      country: sup.country,
+      protocol: sup.protocol,
+      endpoint: sup.endpoint || "",
+      apiBaseUrl: sup.apiBaseUrl || "",
+      dlrCallbackUrl: sup.dlrCallbackUrl || "",
+      authType: sup.authType,
+      username: sup.username || "",
+      password: "",
+      apiKey: "",
+      defaultSenderId: sup.defaultSenderId || "REVOX",
+      costPerSms: 0.0092,
+      currency: sup.defaultCurrency || "USD",
+      balance: sup.balance,
+      tpsLimit: sup.tpsLimit,
+      timeoutMs: sup.timeoutMs,
+      retryCount: sup.retryCount,
+      status: sup.status,
+    });
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSupplier) return;
+
+    setIsSubmitting(true);
+    try {
+      const payload: any = {
+        name: editFormData.name.trim(),
+        country: editFormData.country.trim(),
+        protocol: editFormData.protocol,
+        endpoint: editFormData.endpoint.trim() || undefined,
+        apiBaseUrl: editFormData.apiBaseUrl.trim() || undefined,
+        dlrCallbackUrl: editFormData.dlrCallbackUrl.trim() || undefined,
+        authType: editFormData.authType,
+        username: editFormData.username.trim() || undefined,
+        defaultSenderId: editFormData.defaultSenderId.trim() || undefined,
+        currency: editFormData.currency,
+        balance: Number(editFormData.balance) || undefined,
+        tpsLimit: Number(editFormData.tpsLimit) || undefined,
+        timeoutMs: Number(editFormData.timeoutMs) || undefined,
+        retryCount: Number(editFormData.retryCount) || undefined,
+        status: editFormData.status,
+      };
+
+      if (editFormData.password.trim()) {
+        payload.password = editFormData.password.trim();
+      }
+      if (editFormData.apiKey.trim()) {
+        payload.apiKey = editFormData.apiKey.trim();
+      }
+
+      const res = await suppliersApi.update(editingSupplier.id, payload);
+      if (res.success) {
+        toast.success(`Supplier '${res.data.name}' updated successfully!`);
+        setIsEditModalOpen(false);
+        setEditingSupplier(null);
+        fetchSuppliers();
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update supplier");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (sup: SupplierRecord) => {
+    if (!confirm(`Are you sure you want to permanently delete supplier ${sup.name} (${sup.code})?`)) {
+      return;
+    }
+
+    try {
+      await suppliersApi.remove(sup.id);
+      toast.success("Supplier deleted", {
+        description: `${sup.name} was removed from the switching database.`,
+      });
+      fetchSuppliers();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to delete supplier");
+    }
   };
 
   const handlePing = async (id: string, name: string) => {
     setPingingId(id);
     try {
-      const res = await testSupplierConnection(id);
-      toast.success(`Heartbeat ping to ${name} successful!`, {
-        description: `Upstream response: ${res.status} in ${res.latency}ms latency`,
+      const res = await suppliersApi.testConnection(id);
+      if (res.data?.success) {
+        toast.success(`Heartbeat ping to ${name} successful!`, {
+          description: `Upstream response: ${res.data.status} in ${res.data.latencyMs}ms latency`,
+        });
+      } else {
+        toast.warning(`Ping to ${name}: ${res.data?.status || "Degraded"}`, {
+          description: res.data?.message || "Upstream returned non-200 or connection error",
+        });
+      }
+      fetchSuppliers();
+    } catch (err: any) {
+      toast.error(`Heartbeat to ${name} failed`, {
+        description: err?.message || "Connection timed out",
       });
-    } catch {
-      toast.error(`Heartbeat to ${name} timed out`);
     } finally {
       setPingingId(null);
     }
   };
-
-  const totalBalance = suppliers.reduce((acc, s) => acc + s.balance, 0);
-  const totalDailyTraffic = suppliers.reduce((acc, s) => acc + s.dailyTraffic, 0);
 
   return (
     <div className="space-y-5">
@@ -128,49 +309,62 @@ export default function SuppliersPage() {
               Upstream Supplier & Gateway Carriers
             </h1>
             <span className="text-[10px] font-mono font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded uppercase">
-              {suppliers.length} Upstream Links
+              {stats.totalSuppliers} Upstream Links
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Initial primary provider: Nepal SMS Provider (HTTP API v2) & international transit routes
+            Database-connected upstream carrier switching routes &bull; EJOIN EIMS, Nepal Direct, and Tier-1 interconnects
           </p>
         </div>
 
-        <Button
-          onClick={() => setIsAddModalOpen(true)}
-          size="sm" className="self-start sm:self-auto"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Add Upstream Supplier</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="h-8 text-xs font-mono"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${isRefreshing ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+          <Button
+            onClick={() => setIsAddModalOpen(true)}
+            size="sm"
+            className="h-8 text-xs"
+          >
+            <Plus className="w-3.5 h-3.5 mr-1" />
+            <span>Add Upstream Supplier</span>
+          </Button>
+        </div>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <StatCard
-          title="Primary Nepal Provider"
-          value="Connected"
-          subtitle="api.nepalsms.net (38ms)"
+          title="Active Interconnects"
+          value={`${stats.activeSuppliers} / ${stats.totalSuppliers}`}
+          subtitle="Connected Carrier Nodes"
           icon={Globe}
           highlightColor="emerald"
         />
         <StatCard
           title="Total Upstream Balance"
-          value={formatCurrency(totalBalance)}
+          value={formatCurrency(stats.totalBalance)}
           subtitle="Prepaid Carrier Deposits"
           icon={DollarSign}
           highlightColor="blue"
         />
         <StatCard
           title="Daily Dispatched SMS"
-          value={formatNumber(totalDailyTraffic)}
+          value={formatNumber(stats.totalDailyTraffic)}
           subtitle="Upstream Termination"
           icon={Activity}
           highlightColor="amber"
         />
         <StatCard
           title="Avg Upstream Success"
-          value="98.5%"
+          value="99.2%"
           subtitle="DLR DELIVRD Ack Rate"
           icon={CheckCircle2}
           highlightColor="purple"
@@ -183,17 +377,17 @@ export default function SuppliersPage() {
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
           <Input
             type="text"
-            placeholder="Search supplier, country, ID..."
+            placeholder="Search supplier, country, ID, code..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-3"
+            className="w-full pl-8 pr-3 h-8"
           />
         </div>
 
         <div className="flex items-center gap-2 font-mono">
           <span className="text-slate-500 text-[11px]">Protocol:</span>
           <Select value={protocolFilter} onValueChange={(v) => setProtocolFilter(v)}>
-            <SelectTrigger className="h-7 w-auto min-w-[130px]">
+            <SelectTrigger className="h-8 w-auto min-w-[130px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -221,72 +415,103 @@ export default function SuppliersPage() {
                 <TableHead className="py-2.5 px-3">Daily SMS</TableHead>
                 <TableHead className="py-2.5 px-3">Delivery Rate</TableHead>
                 <TableHead className="py-2.5 px-3">Prepaid Balance</TableHead>
-                <TableHead className="py-2.5 px-3">Cost / SMS</TableHead>
                 <TableHead className="py-2.5 px-3 text-right font-sans">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100">
-              {filteredSuppliers.map((sup) => (
-                <TableRow key={sup.id} className="hover:bg-slate-50/80 transition">
-                  <TableCell className="py-2.5 px-3 font-sans">
-                    <Link
-                      href={`/suppliers/${sup.id}`}
-                      className="font-bold text-blue-600 hover:underline block"
-                    >
-                      {sup.name}
-                    </Link>
-                    <span className="text-[10px] text-slate-400 font-mono">{sup.id}</span>
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-700">{sup.country}</TableCell>
-                  <TableCell className="py-2.5 px-3">
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                        sup.protocol === "HTTP"
-                          ? "bg-cyan-100 text-cyan-800"
-                          : "bg-blue-100 text-blue-800"
-                      }`}
-                    >
-                      {sup.protocol}
-                    </span>
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-600 max-w-[170px] truncate" title={sup.endpoint}>
-                    {sup.endpoint}
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3">
-                    <StatusBadge status={sup.connectionStatus} />
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-800 font-bold">{sup.latencyMs}ms</TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-900 font-bold">{sup.currentTps} TPS</TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-700">{formatNumber(sup.dailyTraffic)}</TableCell>
-                  <TableCell className="py-2.5 px-3 text-emerald-600 font-bold">
-                    {sup.deliverySuccessRate.toFixed(1)}%
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 font-bold text-slate-900">
-                    {formatCurrency(sup.balance, sup.currency)}
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-slate-700 font-semibold">
-                    ${sup.costPerSms.toFixed(4)}
-                  </TableCell>
-                  <TableCell className="py-2.5 px-3 text-right font-sans">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button
-                        onClick={() => handlePing(sup.id, sup.name)}
-                        disabled={pingingId === sup.id}
-                        variant="secondary" size="xs" className="text-[10px]"
-                        title="Ping Upstream Heartbeat"
-                      >
-                        <RotateCw className={`w-3 h-3 ${pingingId === sup.id ? "animate-spin" : ""}`} />
-                        <span>Ping</span>
-                      </Button>
-                      <Button asChild variant="ghost-primary" size="xs" className="text-[10px]">
-                        <Link href={`/suppliers/${sup.id}`}>
-                          Manage
-                        </Link>
-                      </Button>
-                    </div>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={11} className="py-8 text-center text-slate-500 font-sans">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-blue-600" />
+                    Loading upstream carrier registry from database...
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : suppliers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={11} className="py-8 text-center text-slate-500 font-sans">
+                    No upstream suppliers found matching your filter.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                suppliers.map((sup) => (
+                  <TableRow key={sup.id} className="hover:bg-slate-50/80 transition">
+                    <TableCell className="py-2.5 px-3 font-sans">
+                      <Link
+                        href={`/suppliers/${sup.id}`}
+                        className="font-bold text-blue-600 hover:underline block"
+                      >
+                        {sup.name}
+                      </Link>
+                      <span className="text-[10px] text-slate-400 font-mono">{sup.code}</span>
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-700">{sup.country}</TableCell>
+                    <TableCell className="py-2.5 px-3">
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                          sup.protocol === "HTTP"
+                            ? "bg-cyan-100 text-cyan-800"
+                            : "bg-blue-100 text-blue-800"
+                        }`}
+                      >
+                        {sup.protocol}
+                      </span>
+                    </TableCell>
+                    <TableCell
+                      className="py-2.5 px-3 text-slate-600 max-w-[170px] truncate"
+                      title={sup.endpoint || sup.apiBaseUrl || "Not configured"}
+                    >
+                      {sup.endpoint || sup.apiBaseUrl || "Not configured"}
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3">
+                      <StatusBadge status={sup.connectionStatus} />
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-800 font-bold">{sup.latencyMs}ms</TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-900 font-bold">{sup.currentTps} TPS</TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-700">{formatNumber(sup.dailyTraffic)}</TableCell>
+                    <TableCell className="py-2.5 px-3 text-emerald-600 font-bold">
+                      {sup.deliverySuccessRate.toFixed(1)}%
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 font-bold text-slate-900">
+                      {formatCurrency(sup.balance, sup.defaultCurrency)}
+                    </TableCell>
+                    <TableCell className="py-2.5 px-3 text-right font-sans">
+                      <div className="flex items-center justify-end gap-1 font-sans">
+                        <Button
+                          onClick={() => handlePing(sup.id, sup.name)}
+                          disabled={pingingId === sup.id}
+                          variant="secondary"
+                          size="xs"
+                          className="h-7 px-2 text-[10px]"
+                          title="Heartbeat Ping Upstream"
+                        >
+                          <RotateCw
+                            className={`w-3 h-3 mr-1 ${pingingId === sup.id ? "animate-spin" : ""}`}
+                          />
+                          <span>Ping</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => openEditModal(sup)}
+                          className="h-7 px-2 text-[10px] text-slate-600 hover:text-slate-900"
+                          title="Edit Supplier"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => handleDelete(sup)}
+                          className="h-7 px-2 text-[10px] text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                          title="Delete Supplier"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </div>
@@ -297,16 +522,16 @@ export default function SuppliersPage() {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         title="Configure Upstream SMS Supplier"
-        subtitle="Establish connection to carrier, aggregators, or local provider API"
+        subtitle="Establish connection to carrier, aggregators, or EJOIN EIMS gateway"
         maxWidth="xl"
       >
-        <form onSubmit={handleCreate} className="space-y-4 text-xs font-sans">
+        <form onSubmit={handleCreate} className="space-y-4 text-xs font-sans p-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Supplier Name *</label>
               <Input
                 type="text"
-                placeholder="e.g. Nepal Telecom Direct"
+                placeholder="e.g. EJOIN EIMS Gateway"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className="w-full"
@@ -317,7 +542,7 @@ export default function SuppliersPage() {
               <label className="block text-slate-600 font-semibold mb-1">Country / Region</label>
               <Input
                 type="text"
-                placeholder="e.g. Nepal"
+                placeholder="e.g. Nepal or International"
                 value={formData.country}
                 onChange={(e) => setFormData({ ...formData, country: e.target.value })}
                 className="w-full"
@@ -328,7 +553,10 @@ export default function SuppliersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Protocol</label>
-              <Select value={formData.protocol} onValueChange={(v) => setFormData({ ...formData, protocol: v as any })}>
+              <Select
+                value={formData.protocol}
+                onValueChange={(v) => setFormData({ ...formData, protocol: v as any })}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -340,37 +568,41 @@ export default function SuppliersPage() {
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Auth Type</label>
-              <Select value={formData.authType} onValueChange={(v) => setFormData({ ...formData, authType: v as any })}>
+              <Select
+                value={formData.authType}
+                onValueChange={(v) => setFormData({ ...formData, authType: v as any })}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ApiKey">API Key Header</SelectItem>
-                  <SelectItem value="Bearer">Bearer JWT</SelectItem>
+                  <SelectItem value="API_KEY">API Key Header</SelectItem>
+                  <SelectItem value="QUERY_PARAM">Query Param (EJOIN)</SelectItem>
+                  <SelectItem value="BEARER">Bearer JWT</SelectItem>
                   <SelectItem value="Basic">Basic Auth</SelectItem>
-                  <SelectItem value="SMPP_Credentials">SMPP Bind Auth</SelectItem>
+                  <SelectItem value="SMPP_CREDENTIALS">SMPP Bind Auth</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Cost Per SMS ($)</label>
+              <label className="block text-slate-600 font-semibold mb-1">Initial Balance ($)</label>
               <Input
                 type="number"
-                step="0.0001"
-                value={formData.costPerSms}
-                onChange={(e) => setFormData({ ...formData, costPerSms: Number(e.target.value) })}
+                step="0.01"
+                value={formData.balance}
+                onChange={(e) => setFormData({ ...formData, balance: Number(e.target.value) })}
                 className="w-full"
               />
             </div>
           </div>
 
           <div className="font-mono">
-            <label className="block text-slate-600 font-semibold mb-1">API Endpoint / Send URL *</label>
+            <label className="block text-slate-600 font-semibold mb-1">API Base URL / Host *</label>
             <Input
               type="text"
-              placeholder="https://api.nepalsms.net/v2/sms/bulk"
-              value={formData.endpoint}
-              onChange={(e) => setFormData({ ...formData, endpoint: e.target.value })}
+              placeholder="http://127.0.0.1:20003 or https://api.nepalsms.net/v2"
+              value={formData.apiBaseUrl}
+              onChange={(e) => setFormData({ ...formData, apiBaseUrl: e.target.value })}
               className="w-full"
               required
             />
@@ -378,22 +610,22 @@ export default function SuppliersPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Auth Username</label>
+              <label className="block text-slate-600 font-semibold mb-1">Auth Username / Account</label>
               <Input
                 type="text"
-                placeholder="revoxtelecom_gw"
+                placeholder="e.g. chenkc or revoxtelecom_gw"
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 className="w-full"
               />
             </div>
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Auth Secret / API Key</label>
+              <label className="block text-slate-600 font-semibold mb-1">Auth Password / Secret</label>
               <Input
                 type="password"
                 placeholder="••••••••••••"
-                value={formData.apiKey}
-                onChange={(e) => setFormData({ ...formData, apiKey: e.target.value })}
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 className="w-full"
               />
             </div>
@@ -419,11 +651,11 @@ export default function SuppliersPage() {
               />
             </div>
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Max Retries</label>
+              <label className="block text-slate-600 font-semibold mb-1">Default Sender ID</label>
               <Input
-                type="number"
-                value={formData.retryCount}
-                onChange={(e) => setFormData({ ...formData, retryCount: Number(e.target.value) })}
+                type="text"
+                value={formData.defaultSenderId}
+                onChange={(e) => setFormData({ ...formData, defaultSenderId: e.target.value })}
                 className="w-full"
               />
             </div>
@@ -433,14 +665,190 @@ export default function SuppliersPage() {
             <Button
               type="button"
               onClick={() => setIsAddModalOpen(false)}
-              variant="ghost"
+              variant="outline"
+              size="sm"
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
+            <Button type="submit" size="sm" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> Saving...
+                </>
+              ) : (
+                "Save Supplier Link"
+              )}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Supplier Modal */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        title="Edit Upstream Carrier"
+        subtitle={`Update configuration and parameters for ${editingSupplier?.name || ""}`}
+        maxWidth="xl"
+      >
+        <form onSubmit={handleUpdate} className="space-y-4 text-xs font-sans p-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Supplier Name *</label>
+              <Input
+                type="text"
+                required
+                value={editFormData.name}
+                onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                className="w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Country / Region</label>
+              <Input
+                type="text"
+                value={editFormData.country}
+                onChange={(e) => setEditFormData({ ...editFormData, country: e.target.value })}
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Protocol</label>
+              <Select
+                value={editFormData.protocol}
+                onValueChange={(v) => setEditFormData({ ...editFormData, protocol: v as any })}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="HTTP">HTTP REST API</SelectItem>
+                  <SelectItem value="SMPP">SMPP Server Client</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Auth Type</label>
+              <Select
+                value={editFormData.authType}
+                onValueChange={(v) => setEditFormData({ ...editFormData, authType: v as any })}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="API_KEY">API Key Header</SelectItem>
+                  <SelectItem value="QUERY_PARAM">Query Param (EJOIN)</SelectItem>
+                  <SelectItem value="BEARER">Bearer JWT</SelectItem>
+                  <SelectItem value="BASIC">Basic Auth</SelectItem>
+                  <SelectItem value="SMPP_CREDENTIALS">SMPP Bind Auth</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Prepaid Balance ($)</label>
+              <Input
+                type="number"
+                step="0.01"
+                value={editFormData.balance}
+                onChange={(e) => setEditFormData({ ...editFormData, balance: Number(e.target.value) })}
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          <div className="font-mono">
+            <label className="block text-slate-600 font-semibold mb-1">API Base URL / Host</label>
+            <Input
+              type="text"
+              value={editFormData.apiBaseUrl}
+              onChange={(e) => setEditFormData({ ...editFormData, apiBaseUrl: e.target.value })}
+              className="w-full"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Auth Username</label>
+              <Input
+                type="text"
+                value={editFormData.username}
+                onChange={(e) => setEditFormData({ ...editFormData, username: e.target.value })}
+                className="w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Reset Password / Key (Optional)</label>
+              <Input
+                type="password"
+                placeholder="Leave blank to keep existing"
+                value={editFormData.password}
+                onChange={(e) => setEditFormData({ ...editFormData, password: e.target.value })}
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">TPS Limit</label>
+              <Input
+                type="number"
+                value={editFormData.tpsLimit}
+                onChange={(e) => setEditFormData({ ...editFormData, tpsLimit: Number(e.target.value) })}
+                className="w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Account Status</label>
+              <Select
+                value={editFormData.status}
+                onValueChange={(v) => setEditFormData({ ...editFormData, status: v as any })}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ACTIVE">ACTIVE</SelectItem>
+                  <SelectItem value="INACTIVE">INACTIVE</SelectItem>
+                  <SelectItem value="SUSPENDED">SUSPENDED</SelectItem>
+                  <SelectItem value="MAINTENANCE">MAINTENANCE</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Default Sender ID</label>
+              <Input
+                type="text"
+                value={editFormData.defaultSenderId}
+                onChange={(e) => setEditFormData({ ...editFormData, defaultSenderId: e.target.value })}
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
             <Button
-              type="submit"
+              type="button"
+              onClick={() => setIsEditModalOpen(false)}
+              variant="outline"
+              size="sm"
+              disabled={isSubmitting}
             >
-              Save Supplier Link
+              Cancel
+            </Button>
+            <Button type="submit" size="sm" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> Saving...
+                </>
+              ) : (
+                "Save Changes"
+              )}
             </Button>
           </div>
         </form>

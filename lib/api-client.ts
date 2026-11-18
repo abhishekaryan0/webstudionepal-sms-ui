@@ -247,3 +247,216 @@ export const usersApi = {
     });
   },
 };
+
+// ==========================================
+// SUPPLIER TYPES & CLIENT APIS
+// ==========================================
+
+export interface SupplierRecord {
+  id: string;
+  code: string;
+  name: string;
+  companyName?: string | null;
+  country: string;
+  supportedDestinations?: string[];
+  protocol: "HTTP" | "SMPP";
+  apiBaseUrl?: string | null;
+  authType: "API_KEY" | "BEARER" | "BASIC" | "SMPP_CREDENTIALS" | "QUERY_PARAM" | "CUSTOM";
+  status: "ACTIVE" | "INACTIVE" | "SUSPENDED" | "MAINTENANCE";
+  connectionStatus: "CONNECTED" | "DEGRADED" | "DISCONNECTED" | "TESTING";
+  defaultCurrency: string;
+  currency?: string;
+  costPerSms?: number;
+  tpsLimit: number;
+  timeoutMs: number;
+  retryCount: number;
+  dlrSupported: boolean;
+  balanceMonitoring: boolean;
+  currentTps: number;
+  latencyMs: number;
+  dailyTraffic: number;
+  deliverySuccessRate: number;
+  defaultSenderId?: string | null;
+  notes?: string | null;
+  metadata?: any;
+  balance: number;
+  giftBalance?: number;
+  username?: string | null;
+  apiKey?: string | null;
+  hasPassword?: boolean;
+  hasApiKey?: boolean;
+  endpoint?: string | null;
+  dlrCallbackUrl?: string | null;
+  connections?: any[];
+  endpoints?: any[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupplierStats {
+  totalSuppliers: number;
+  activeSuppliers: number;
+  totalBalance: number;
+  totalDailyTraffic: number;
+}
+
+export interface ListSuppliersResponse {
+  items: SupplierRecord[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  stats: SupplierStats;
+}
+
+export interface CreateSupplierPayload {
+  code?: string;
+  name: string;
+  companyName?: string;
+  country: string;
+  protocol: "HTTP" | "SMPP";
+  apiBaseUrl?: string;
+  endpoint?: string;
+  authType: "API_KEY" | "BEARER" | "BASIC" | "SMPP_CREDENTIALS" | "QUERY_PARAM" | "CUSTOM";
+  username?: string;
+  password?: string;
+  apiKey?: string;
+  defaultSenderId?: string;
+  costPerSms?: number;
+  currency?: string;
+  balance?: number;
+  tpsLimit?: number;
+  timeoutMs?: number;
+  retryCount?: number;
+  dlrSupported?: boolean;
+  dlrCallbackUrl?: string;
+  balanceMonitoring?: boolean;
+  status?: "ACTIVE" | "INACTIVE" | "SUSPENDED" | "MAINTENANCE";
+  notes?: string;
+  metadata?: any;
+}
+
+export interface ConnectionTestResult {
+  supplierId: string;
+  supplierName: string;
+  success: boolean;
+  statusCode: number;
+  latencyMs: number;
+  status: "CONNECTED" | "DEGRADED" | "DISCONNECTED";
+  message: string;
+  details?: any;
+}
+
+export interface SupplierBalanceResult {
+  supplierId: string;
+  supplierName: string;
+  balance: number;
+  giftBalance?: number;
+  currency: string;
+  isLiveSynced: boolean;
+  error?: string | null;
+}
+
+export const suppliersApi = {
+  /**
+   * GET /api/v1/suppliers
+   */
+  async list(options: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    protocol?: string;
+    status?: string;
+    country?: string;
+  } = {}): Promise<ApiResponse<ListSuppliersResponse>> {
+    const params = new URLSearchParams();
+    if (options.page) params.set("page", String(options.page));
+    if (options.limit) params.set("limit", String(options.limit));
+    if (options.search) params.set("search", options.search);
+    if (options.protocol && options.protocol !== "ALL") params.set("protocol", options.protocol);
+    if (options.status && options.status !== "ALL") params.set("status", options.status);
+    if (options.country) params.set("country", options.country);
+
+    const qs = params.toString() ? `?${params.toString()}` : "";
+    return apiClient<ListSuppliersResponse>(`/suppliers${qs}`, {
+      method: "GET",
+    });
+  },
+
+  /**
+   * GET /api/v1/suppliers/:id
+   */
+  async getById(id: string): Promise<ApiResponse<SupplierRecord>> {
+    return apiClient<SupplierRecord>(`/suppliers/${id}`, {
+      method: "GET",
+    });
+  },
+
+  /**
+   * POST /api/v1/suppliers
+   */
+  async create(data: CreateSupplierPayload): Promise<ApiResponse<SupplierRecord>> {
+    return apiClient<SupplierRecord>("/suppliers", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+
+  /**
+   * PUT /api/v1/suppliers/:id
+   */
+  async update(id: string, data: Partial<CreateSupplierPayload>): Promise<ApiResponse<SupplierRecord>> {
+    return apiClient<SupplierRecord>(`/suppliers/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    });
+  },
+
+  /**
+   * PATCH /api/v1/suppliers/:id/status
+   */
+  async toggleStatus(id: string, status: "ACTIVE" | "INACTIVE" | "SUSPENDED" | "MAINTENANCE"): Promise<ApiResponse<SupplierRecord>> {
+    return apiClient<SupplierRecord>(`/suppliers/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  /**
+   * DELETE /api/v1/suppliers/:id
+   */
+  async remove(id: string): Promise<ApiResponse<{ deleted: boolean }>> {
+    return apiClient<{ deleted: boolean }>(`/suppliers/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  /**
+   * POST /api/v1/suppliers/:id/test-connection
+   */
+  async testConnection(id: string): Promise<ApiResponse<ConnectionTestResult>> {
+    return apiClient<ConnectionTestResult>(`/suppliers/${id}/test-connection`, {
+      method: "POST",
+    });
+  },
+
+  /**
+   * GET /api/v1/suppliers/:id/balance
+   */
+  async getBalance(id: string): Promise<ApiResponse<SupplierBalanceResult>> {
+    return apiClient<SupplierBalanceResult>(`/suppliers/${id}/balance`, {
+      method: "GET",
+    });
+  },
+
+  /**
+   * GET /api/v1/suppliers/:id/logs
+   */
+  async getLogs(id: string, limit = 20): Promise<ApiResponse<{ supplierId: string; requestLogs: any[]; healthLogs: any[] }>> {
+    return apiClient(`/suppliers/${id}/logs?limit=${limit}`, {
+      method: "GET",
+    });
+  },
+};
