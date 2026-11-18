@@ -491,7 +491,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   // Mock traffic simulator: adds a new live message to the stream
   const simulateIncomingTraffic = () => {
     const newMsgNum = 100000 + messages.length + 1;
-    const internalId = `SB-${newMsgNum}`;
+    const internalId = `RT-${newMsgNum}`;
     const supplierMsgId = `NP-${987654 + messages.length + 1}`;
     const sampleCustomer = customers[Math.floor(Math.random() * customers.length)];
     const sampleSupplier = suppliers[0]; // Nepal SMS Provider

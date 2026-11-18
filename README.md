@@ -55,7 +55,7 @@ Our platform connects downstream SMS gateway operators, EJOIN EIMS nodes, Kannel
 - **Switching Engine (`/switching`):** Visual 7-stage interactive pipeline flow and stage statistics.
 - **SMS Traffic (`/traffic`):** Deep packet inspection CDR table with advanced filters and Message Detail Drawer.
 - **Message Search (`/message-search`):** Search by content, sender ID, and MSISDN.
-- **Message ID Mapping (`/message-mapping`):** 3-way correlation lookup between internal `SB-xxxx` and upstream `NP-xxxx`.
+- **Message ID Mapping (`/message-mapping`):** 3-way correlation lookup between internal `RT-xxxx` and upstream `NP-xxxx`.
 - **Routing Management (`/routing`):** Prefix rules, priority order, and gross margin calculations.
 - **Route Groups (`/route-groups`):** Priority trees (Nepal Premium, Global Transit) with priority toggle switches.
 - **Routing Rules (`/routing-rules`):** Country, customer-specific, and operator rules.

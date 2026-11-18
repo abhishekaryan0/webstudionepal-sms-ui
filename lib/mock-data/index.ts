@@ -494,7 +494,7 @@ export const INITIAL_SUPPLIERS: Supplier[] = [
 
 export const INITIAL_MESSAGES: SmsMessage[] = [
   {
-    internalMessageId: "SB-100001",
+    internalMessageId: "RT-100001",
     customerMessageRef: "CLI-EJOIN-99412",
     customerId: "CUST-101",
     customerName: "EJOIN Gateway Nepal",
@@ -523,7 +523,7 @@ export const INITIAL_MESSAGES: SmsMessage[] = [
     customerCallbackStatus: "Sent",
   },
   {
-    internalMessageId: "SB-100002",
+    internalMessageId: "RT-100002",
     customerMessageRef: "CLI-EJOIN-99413",
     customerId: "CUST-101",
     customerName: "EJOIN Gateway Nepal",
@@ -552,7 +552,7 @@ export const INITIAL_MESSAGES: SmsMessage[] = [
     customerCallbackStatus: "Sent",
   },
   {
-    internalMessageId: "SB-100003",
+    internalMessageId: "RT-100003",
     customerMessageRef: "CLI-ABC-441200",
     customerId: "CUST-102",
     customerName: "ABC Telecom Solutions",
@@ -581,7 +581,7 @@ export const INITIAL_MESSAGES: SmsMessage[] = [
     customerCallbackStatus: "Sent",
   },
   {
-    internalMessageId: "SB-100004",
+    internalMessageId: "RT-100004",
     customerMessageRef: "CLI-GLB-88091",
     customerId: "CUST-103",
     customerName: "Global SMS Aggregator",
@@ -610,7 +610,7 @@ export const INITIAL_MESSAGES: SmsMessage[] = [
     customerCallbackStatus: "Sent",
   },
   {
-    internalMessageId: "SB-100005",
+    internalMessageId: "RT-100005",
     customerMessageRef: "CLI-SMART-10928",
     customerId: "CUST-104",
     customerName: "Smart Messaging Network",
@@ -637,7 +637,7 @@ export const INITIAL_MESSAGES: SmsMessage[] = [
     customerCallbackStatus: "Pending",
   },
   {
-    internalMessageId: "SB-100006",
+    internalMessageId: "RT-100006",
     customerMessageRef: "CLI-EJOIN-99414",
     customerId: "CUST-101",
     customerName: "EJOIN Gateway Nepal",
@@ -666,7 +666,7 @@ export const INITIAL_MESSAGES: SmsMessage[] = [
     customerCallbackStatus: "Sent",
   },
   {
-    internalMessageId: "SB-100007",
+    internalMessageId: "RT-100007",
     customerMessageRef: "CLI-HIM-22091",
     customerId: "CUST-105",
     customerName: "Himalayan Wholesale Hub",
@@ -695,7 +695,7 @@ export const INITIAL_MESSAGES: SmsMessage[] = [
     customerCallbackStatus: "Sent",
   },
   {
-    internalMessageId: "SB-100008",
+    internalMessageId: "RT-100008",
     customerMessageRef: "CLI-ABC-441201",
     customerId: "CUST-102",
     customerName: "ABC Telecom Solutions",
@@ -724,7 +724,7 @@ export const INITIAL_MESSAGES: SmsMessage[] = [
     customerCallbackStatus: "Sent",
   },
   {
-    internalMessageId: "SB-100009",
+    internalMessageId: "RT-100009",
     customerMessageRef: "CLI-GLB-88092",
     customerId: "CUST-103",
     customerName: "Global SMS Aggregator",
@@ -753,7 +753,7 @@ export const INITIAL_MESSAGES: SmsMessage[] = [
     customerCallbackStatus: "Sent",
   },
   {
-    internalMessageId: "SB-100010",
+    internalMessageId: "RT-100010",
     customerMessageRef: "CLI-EJOIN-99415",
     customerId: "CUST-101",
     customerName: "EJOIN Gateway Nepal",
@@ -898,7 +898,7 @@ export const INITIAL_ROUTING_RULES: RoutingRule[] = [
 export const INITIAL_DLR_RECORDS: DlrRecord[] = [
   {
     id: "DLR-901",
-    internalMessageId: "SB-100001",
+    internalMessageId: "RT-100001",
     supplierMessageId: "NP-987654",
     customerId: "CUST-101",
     customerName: "EJOIN Gateway Nepal",
@@ -913,7 +913,7 @@ export const INITIAL_DLR_RECORDS: DlrRecord[] = [
   },
   {
     id: "DLR-902",
-    internalMessageId: "SB-100002",
+    internalMessageId: "RT-100002",
     supplierMessageId: "NP-987655",
     customerId: "CUST-101",
     customerName: "EJOIN Gateway Nepal",
@@ -928,7 +928,7 @@ export const INITIAL_DLR_RECORDS: DlrRecord[] = [
   },
   {
     id: "DLR-903",
-    internalMessageId: "SB-100003",
+    internalMessageId: "RT-100003",
     supplierMessageId: "GL-334182",
     customerId: "CUST-102",
     customerName: "ABC Telecom Solutions",
@@ -943,7 +943,7 @@ export const INITIAL_DLR_RECORDS: DlrRecord[] = [
   },
   {
     id: "DLR-904",
-    internalMessageId: "SB-100004",
+    internalMessageId: "RT-100004",
     supplierMessageId: "GL-334183",
     customerId: "CUST-103",
     customerName: "Global SMS Aggregator",
@@ -958,7 +958,7 @@ export const INITIAL_DLR_RECORDS: DlrRecord[] = [
   },
   {
     id: "DLR-905",
-    internalMessageId: "SB-100006",
+    internalMessageId: "RT-100006",
     supplierMessageId: "NP-987657",
     customerId: "CUST-101",
     customerName: "EJOIN Gateway Nepal",
@@ -1090,7 +1090,7 @@ export const INITIAL_TRANSACTIONS: Transaction[] = [
 export const INITIAL_INVOICES: Invoice[] = [
   {
     id: "INV-2024-1101",
-    invoiceNumber: "SB-INV-2024-10-01",
+    invoiceNumber: "RT-INV-2024-10-01",
     customerId: "CUST-101",
     customerName: "EJOIN Gateway Nepal",
     period: "October 2024 (Monthly Statement)",
@@ -1102,7 +1102,7 @@ export const INITIAL_INVOICES: Invoice[] = [
   },
   {
     id: "INV-2024-1102",
-    invoiceNumber: "SB-INV-2024-10-02",
+    invoiceNumber: "RT-INV-2024-10-02",
     customerId: "CUST-102",
     customerName: "ABC Telecom Solutions",
     period: "October 2024 (Monthly Statement)",
@@ -1114,7 +1114,7 @@ export const INITIAL_INVOICES: Invoice[] = [
   },
   {
     id: "INV-2024-1103",
-    invoiceNumber: "SB-INV-2024-10-03",
+    invoiceNumber: "RT-INV-2024-10-03",
     customerId: "CUST-103",
     customerName: "Global SMS Aggregator",
     period: "October 2024 (Monthly Statement)",
@@ -1126,7 +1126,7 @@ export const INITIAL_INVOICES: Invoice[] = [
   },
   {
     id: "INV-2024-1104",
-    invoiceNumber: "SB-INV-2024-11-01",
+    invoiceNumber: "RT-INV-2024-11-01",
     customerId: "CUST-106",
     customerName: "Apex Carrier Exchange",
     period: "Mid-Term Cycle 1 (Nov 1 - Nov 10)",
@@ -1253,7 +1253,7 @@ export const INITIAL_SMPP_LOGS: SmppLog[] = [
     sequenceNumber: 1049281,
     commandStatus: "ESME_ROK (0x00000000)",
     remoteIp: "103.45.67.89",
-    details: "Assigned MsgID: SB-100001, Status: ACK_QUEUED",
+    details: "Assigned MsgID: RT-100001, Status: ACK_QUEUED",
   },
   {
     id: "SMPP-L-103",
@@ -1275,7 +1275,7 @@ export const INITIAL_SMPP_LOGS: SmppLog[] = [
     sequenceNumber: 1049280,
     commandStatus: "ESME_ROK (0x00000000)",
     remoteIp: "103.45.67.89",
-    details: "DLR delivered: id:SB-100001 sub:001 dlvrd:001 stat:DELIVRD err:000",
+    details: "DLR delivered: id:RT-100001 sub:001 dlvrd:001 stat:DELIVRD err:000",
   },
   {
     id: "SMPP-L-105",
@@ -1302,7 +1302,7 @@ export const INITIAL_API_LOGS: ApiLog[] = [
     latencyMs: 38,
     ip: "185.122.45.10",
     requestPayload: '{"to":"+9779818765432","from":"SMART_OTP","text":"Use 839102 as your one-time password"}',
-    responsePayload: '{"status":"ACCEPTED","internal_id":"SB-100005","balance_remaining":3209.9855}',
+    responsePayload: '{"status":"ACCEPTED","internal_id":"RT-100005","balance_remaining":3209.9855}',
   },
   {
     id: "API-L-202",
@@ -1386,7 +1386,7 @@ export const INITIAL_SYSTEM_EVENTS: SystemEvent[] = [
     category: "Routing",
     severity: "Info",
     title: "DLR Processed & Dispatched",
-    description: "DLR for msg SB-100001 (NP-987654) delivered back to customer EJOIN Gateway Nepal via SMPP deliver_sm.",
+    description: "DLR for msg RT-100001 (NP-987654) delivered back to customer EJOIN Gateway Nepal via SMPP deliver_sm.",
   },
   {
     id: "EVT-103",
