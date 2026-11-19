@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Bell, Send, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,8 +15,31 @@ export default function NotificationsPage() {
   const [nocEmail, setNocEmail] = useState("noc-alerts@revoxtelecom.com");
   const [telegramChatId, setTelegramChatId] = useState("@revoxtelecom_noc_channel");
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("revox_noc_notifications_config");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.emailAlerts !== undefined) setEmailAlerts(parsed.emailAlerts);
+        if (parsed.telegramAlerts !== undefined) setTelegramAlerts(parsed.telegramAlerts);
+        if (parsed.nocEmail) setNocEmail(parsed.nocEmail);
+        if (parsed.telegramChatId) setTelegramChatId(parsed.telegramChatId);
+      }
+    } catch {
+      // ignore in non-browser env
+    }
+  }, []);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    try {
+      localStorage.setItem(
+        "revox_noc_notifications_config",
+        JSON.stringify({ emailAlerts, telegramAlerts, nocEmail, telegramChatId })
+      );
+    } catch {
+      // ignore
+    }
     toast.success("Notification webhooks and NOC channels saved!");
   };
 

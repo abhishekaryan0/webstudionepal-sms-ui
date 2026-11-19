@@ -19,62 +19,92 @@ import {
   ExternalLink,
   Lock,
 } from "lucide-react";
-import { useAppData } from "@/lib/mock-data/store";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { StatCard } from "@/components/ui/stat-card";
 import { MessageDetailDrawer } from "@/components/switching/message-detail-drawer";
 import { formatCurrency, formatNumber, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
-import { SmsMessage } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-
-import { suppliersApi, type SupplierRecord } from "@/lib/api-client";
+import {
+  suppliersApi,
+  trafficApi,
+  type SupplierRecord,
+  type TrafficMessageRecord,
+} from "@/lib/api-client";
 
 export default function SupplierDetailPage() {
   const params = useParams();
   const supplierId = params?.id as string;
-  const { suppliers, messages, dlrRecords, supplierPricing, supplierRequestLogs } = useAppData();
 
-  const [liveSupplier, setLiveSupplier] = useState<SupplierRecord | null>(null);
+  const [supplier, setSupplier] = useState<SupplierRecord | null>(null);
+  const [trafficMessages, setTrafficMessages] = useState<TrafficMessageRecord[]>([]);
+  const [requestLogs, setRequestLogs] = useState<any[]>([]);
+  const [rates, setRates] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
   const [activeTab, setActiveTab] = useState("overview");
-  const [selectedMessage, setSelectedMessage] = useState<SmsMessage | null>(null);
+  const [selectedMessage, setSelectedMessage] = useState<any>(null);
   const [isPinging, setIsPinging] = useState(false);
 
   useEffect(() => {
     if (!supplierId) return;
-    suppliersApi.getById(supplierId).then((res) => {
-      if (res.success && res.data) {
-        setLiveSupplier(res.data);
+
+    let mounted = true;
+    setIsLoading(true);
+
+    const loadData = async () => {
+      try {
+        const [supRes, trafficRes, logsRes, ratesRes] = await Promise.allSettled([
+          suppliersApi.getById(supplierId),
+          trafficApi.getMessages({ supplierId, limit: 50 }),
+          suppliersApi.getLogs(supplierId, 50),
+          suppliersApi.listAllRates(),
+        ]);
+
+        if (!mounted) return;
+
+        if (supRes.status === "fulfilled" && supRes.value.success && supRes.value.data) {
+          setSupplier(supRes.value.data);
+        }
+
+        if (trafficRes.status === "fulfilled" && trafficRes.value.success && trafficRes.value.data) {
+          setTrafficMessages(trafficRes.value.data.items || []);
+        }
+
+        if (logsRes.status === "fulfilled" && logsRes.value.success && logsRes.value.data) {
+          setRequestLogs(logsRes.value.data.requestLogs || []);
+        }
+
+        if (ratesRes.status === "fulfilled" && ratesRes.value.success && Array.isArray(ratesRes.value.data)) {
+          const filtered = ratesRes.value.data.filter(
+            (r: any) => r.supplierId === supplierId || r.supplier?.id === supplierId
+          );
+          setRates(filtered);
+        }
+      } catch (err: any) {
+        if (mounted) {
+          toast.error("Failed to load supplier details", { description: err?.message });
+        }
+      } finally {
+        if (mounted) {
+          setIsLoading(false);
+        }
       }
-    }).catch(() => {});
+    };
+
+    loadData();
+
+    return () => {
+      mounted = false;
+    };
   }, [supplierId]);
 
-  const fallbackSupplier = suppliers.find((s) => s.id === supplierId) || suppliers[0];
-  const supplier = liveSupplier || fallbackSupplier;
-
-  const supMessages = messages.filter((m) => m.supplierId === supplier.id);
-  const supDlr = dlrRecords.filter((d) => d.supplierId === supplier.id);
-  const supPricing = supplierPricing.filter((p) => p.supplierId === supplier.id);
-  const supLogs = supplierRequestLogs.filter((l) => l.supplierId === supplier.id);
-  const supErrors = supLogs.filter((l) => l.status !== "Success");
-
-  const tabs = [
-    { id: "overview", label: "1. Overview" },
-    { id: "connectivity", label: "2. Connectivity" },
-    { id: "api-config", label: "3. API Configuration" },
-    { id: "traffic", label: `4. Traffic (${supMessages.length})` },
-    { id: "message-logs", label: `5. Message Logs (${supLogs.length})` },
-    { id: "dlr", label: `6. DLR Reports (${supDlr.length})` },
-    { id: "pricing", label: "7. Pricing & Rate Card" },
-    { id: "balance", label: "8. Balance & Invoices" },
-    { id: "error-logs", label: `9. Error Logs (${supErrors.length})` },
-  ];
-
   const handlePing = async () => {
+    if (!supplier) return;
     setIsPinging(true);
     try {
       const res = await suppliersApi.testConnection(supplier.id);
@@ -87,15 +117,72 @@ export default function SupplierDetailPage() {
           description: res.data?.message || "Upstream returned non-200 or timeout",
         });
       }
-      suppliersApi.getById(supplier.id).then((r) => {
-        if (r.success && r.data) setLiveSupplier(r.data);
-      }).catch(() => {});
+      const refreshed = await suppliersApi.getById(supplier.id);
+      if (refreshed.success && refreshed.data) {
+        setSupplier(refreshed.data);
+      }
     } catch (err: any) {
       toast.error("Heartbeat timed out", { description: err?.message });
     } finally {
       setIsPinging(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-5">
+        <Link
+          href="/suppliers"
+          className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 font-mono"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Upstream Suppliers
+        </Link>
+        <Card className="p-8 text-center font-mono text-xs text-slate-500">
+          <RotateCw className="w-5 h-5 animate-spin mx-auto mb-2 text-slate-400" />
+          Loading supplier configuration and network metrics...
+        </Card>
+      </div>
+    );
+  }
+
+  if (!supplier) {
+    return (
+      <div className="space-y-5">
+        <Link
+          href="/suppliers"
+          className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 font-mono"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Upstream Suppliers
+        </Link>
+        <Card className="p-8 text-center font-mono text-xs text-slate-600">
+          <AlertTriangle className="w-6 h-6 text-amber-500 mx-auto mb-2" />
+          <h2 className="text-base font-bold text-slate-900 font-sans">Supplier Not Found</h2>
+          <p className="mt-1 text-slate-500">No upstream supplier matches ID &ldquo;{supplierId}&rdquo;.</p>
+        </Card>
+      </div>
+    );
+  }
+
+  const supDlr = trafficMessages.filter(
+    (m) => m.status === "DELIVERED" || m.supplierStatusCode
+  );
+  const supErrors = requestLogs.filter(
+    (l) => (l.statusCode && l.statusCode >= 400) || (l.status && l.status !== "Success" && l.status !== "SUCCESS")
+  );
+
+  const tabs = [
+    { id: "overview", label: "1. Overview" },
+    { id: "connectivity", label: "2. Connectivity" },
+    { id: "api-config", label: "3. API Configuration" },
+    { id: "traffic", label: `4. Traffic (${trafficMessages.length})` },
+    { id: "message-logs", label: `5. Message Logs (${requestLogs.length})` },
+    { id: "dlr", label: `6. DLR Reports (${supDlr.length})` },
+    { id: "pricing", label: `7. Pricing & Rate Card (${rates.length})` },
+    { id: "balance", label: "8. Balance & Invoices" },
+    { id: "error-logs", label: `9. Error Logs (${supErrors.length})` },
+  ];
 
   return (
     <div className="space-y-5">
@@ -112,18 +199,18 @@ export default function SupplierDetailPage() {
         <Card className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-lg font-mono">
-              {supplier.country.slice(0, 2).toUpperCase()}
+              {(supplier.country || "XX").slice(0, 2).toUpperCase()}
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-bold text-slate-900">{supplier.name}</h1>
-                <StatusBadge status={supplier.connectionStatus} />
+                <StatusBadge status={supplier.connectionStatus || supplier.status} />
                 <span className="text-xs font-mono bg-blue-50 text-blue-800 px-2 py-0.5 rounded border border-blue-200 font-semibold">
                   {supplier.protocol} Gateway
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-mono mt-0.5">
-                Upstream Provider ID: <strong className="text-slate-700">{supplier.id}</strong> &bull; Country: <strong>{supplier.country}</strong> &bull; Latency: <strong>{supplier.latencyMs}ms</strong>
+                Upstream Provider ID: <strong className="text-slate-700">{supplier.id}</strong> &bull; Country: <strong>{supplier.country}</strong> &bull; Latency: <strong>{supplier.latencyMs || 0}ms</strong>
               </p>
             </div>
           </div>
@@ -132,7 +219,8 @@ export default function SupplierDetailPage() {
             <Button
               onClick={handlePing}
               disabled={isPinging}
-              variant="dark" size="sm"
+              variant="dark"
+              size="sm"
             >
               <RotateCw className={`w-3.5 h-3.5 text-emerald-400 ${isPinging ? "animate-spin" : ""}`} />
               <span>Test Connection Ping</span>
@@ -160,22 +248,22 @@ export default function SupplierDetailPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <StatCard
                 title="Carrier Deposit Balance"
-                value={formatCurrency(supplier.balance, (supplier as any).currency || (supplier as any).defaultCurrency || "USD")}
+                value={formatCurrency(supplier.balance ?? 0, supplier.currency || supplier.defaultCurrency || "USD")}
                 subtitle="Prepaid Upstream Credit"
                 icon={DollarSign}
                 highlightColor="emerald"
               />
               <StatCard
                 title="Delivery Success Rate"
-                value={`${supplier.deliverySuccessRate.toFixed(1)}%`}
+                value={`${(supplier.deliverySuccessRate ?? 98).toFixed(1)}%`}
                 subtitle="Supplier Ack Target: 98%+"
                 icon={Activity}
                 highlightColor="blue"
               />
               <StatCard
                 title="Current Throughput"
-                value={`${supplier.currentTps} TPS`}
-                subtitle={`Cap: ${supplier.tpsLimit} TPS`}
+                value={`${supplier.currentTps ?? 0} TPS`}
+                subtitle={`Cap: ${supplier.tpsLimit ?? 100} TPS`}
                 icon={Zap}
                 highlightColor="amber"
               />
@@ -200,19 +288,19 @@ export default function SupplierDetailPage() {
                   </div>
                   <div className="flex justify-between py-1 border-b border-slate-200">
                     <span className="text-slate-400">Target Protocol:</span>
-                    <strong>{supplier.protocol} (v2.0)</strong>
+                    <strong>{supplier.protocol}</strong>
                   </div>
                   <div className="flex justify-between py-1 border-b border-slate-200">
                     <span className="text-slate-400">HTTP Base Endpoint:</span>
-                    <span className="truncate max-w-[220px]">{supplier.endpoint}</span>
+                    <span className="truncate max-w-[220px]">{supplier.apiBaseUrl || supplier.endpoint || "N/A"}</span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-slate-200">
                     <span className="text-slate-400">Round-Trip Latency:</span>
-                    <span className="text-emerald-700 font-bold">{supplier.latencyMs} ms</span>
+                    <span className="text-emerald-700 font-bold">{supplier.latencyMs ?? 0} ms</span>
                   </div>
                   <div className="flex justify-between py-1">
                     <span className="text-slate-400">Daily SMS Volume:</span>
-                    <span>{formatNumber(supplier.dailyTraffic)} msgs</span>
+                    <span>{formatNumber(supplier.dailyTraffic ?? 0)} msgs</span>
                   </div>
                 </div>
               </div>
@@ -224,11 +312,11 @@ export default function SupplierDetailPage() {
                 <div className="space-y-1.5 text-slate-700">
                   <div className="flex justify-between py-1 border-b border-slate-200">
                     <span className="text-slate-400">Dispatch Timeout:</span>
-                    <strong>{supplier.timeoutMs} ms</strong>
+                    <strong>{supplier.timeoutMs ?? 5000} ms</strong>
                   </div>
                   <div className="flex justify-between py-1 border-b border-slate-200">
                     <span className="text-slate-400">Failover Retries:</span>
-                    <strong>{supplier.retryCount} Attempts before re-route</strong>
+                    <strong>{supplier.retryCount ?? 2} Attempts before re-route</strong>
                   </div>
                   <div className="flex justify-between py-1 border-b border-slate-200">
                     <span className="text-slate-400">Auth Method:</span>
@@ -236,7 +324,7 @@ export default function SupplierDetailPage() {
                   </div>
                   <div className="flex justify-between py-1">
                     <span className="text-slate-400">Default Originator:</span>
-                    <span>{supplier.defaultSenderId}</span>
+                    <span>{supplier.defaultSenderId || "REVOX"}</span>
                   </div>
                 </div>
               </div>
@@ -253,17 +341,17 @@ export default function SupplierDetailPage() {
             <div className="bg-slate-900 text-slate-200 rounded-lg p-4 space-y-2 border border-slate-800">
               <div className="flex items-center justify-between">
                 <span className="text-white font-bold">Base API Host</span>
-                <span className="text-emerald-400 font-bold">200 OK</span>
+                <span className="text-emerald-400 font-bold">{supplier.connectionStatus || "OK"}</span>
               </div>
               <code className="bg-slate-950 p-2 rounded block text-blue-400">
-                {supplier.apiBaseUrl}
+                {supplier.apiBaseUrl || supplier.endpoint || "http://localhost:4000/api/v1/mock-carrier"}
               </code>
             </div>
 
             <Card className="p-4 space-y-2">
               <span className="text-slate-600 font-semibold block">DLR Callback Ingress Webhook:</span>
               <code className="bg-slate-100 p-2 rounded block text-slate-800">
-                {supplier.dlrCallbackUrl}
+                {supplier.dlrCallbackUrl || `https://api.revoxtelecom.com/api/v1/suppliers/${supplier.id}/dlr`}
               </code>
             </Card>
           </div>
@@ -282,8 +370,8 @@ export default function SupplierDetailPage() {
                   <Input
                     type="text"
                     readOnly
-                    value={supplier.username || ""}
-                    className="w-full"
+                    value={supplier.username || supplier.code || ""}
+                    className="w-full bg-white"
                   />
                 </div>
                 <div>
@@ -292,7 +380,7 @@ export default function SupplierDetailPage() {
                     type="password"
                     readOnly
                     value="••••••••••••••••••••••••"
-                    className="w-full"
+                    className="w-full bg-white"
                   />
                 </div>
               </div>
@@ -306,41 +394,48 @@ export default function SupplierDetailPage() {
             <h3 className="font-bold uppercase text-slate-700 text-xs">
               Recent Dispatched SMS Traffic to {supplier.name}
             </h3>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left text-[11px]">
-                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <TableRow>
-                    <TableHead className="py-2 px-3">Internal ID</TableHead>
-                    <TableHead className="py-2 px-3">Supplier MsgID</TableHead>
-                    <TableHead className="py-2 px-3">Customer</TableHead>
-                    <TableHead className="py-2 px-3">Destination</TableHead>
-                    <TableHead className="py-2 px-3">Latency</TableHead>
-                    <TableHead className="py-2 px-3">Status</TableHead>
-                    <TableHead className="py-2 px-3 text-right">Inspect</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100">
-                  {supMessages.map((m) => (
-                    <TableRow key={m.internalMessageId} className="hover:bg-slate-50">
-                      <TableCell className="py-2 px-3 font-bold text-blue-600">{m.internalMessageId}</TableCell>
-                      <TableCell className="py-2 px-3 text-emerald-700 font-bold">{m.supplierMessageId}</TableCell>
-                      <TableCell className="py-2 px-3 font-sans font-semibold text-slate-800">{m.customerName}</TableCell>
-                      <TableCell className="py-2 px-3">{m.destinationNumber}</TableCell>
-                      <TableCell className="py-2 px-3">{m.supplierResponseLatencyMs} ms</TableCell>
-                      <TableCell className="py-2 px-3"><StatusBadge status={m.deliveryStatus} /></TableCell>
-                      <TableCell className="py-2 px-3 text-right font-sans">
-                        <Button
-                          onClick={() => setSelectedMessage(m)}
-                          variant="link" className="h-auto p-0"
-                        >
-                          Inspect
-                        </Button>
-                      </TableCell>
+            {trafficMessages.length === 0 ? (
+              <div className="p-8 text-center text-slate-400 border border-slate-200 rounded-lg">
+                No recent traffic routed through this supplier yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <Table className="w-full text-xs text-left text-[11px]">
+                  <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                    <TableRow>
+                      <TableHead className="py-2 px-3">Internal ID</TableHead>
+                      <TableHead className="py-2 px-3">Customer</TableHead>
+                      <TableHead className="py-2 px-3">Destination</TableHead>
+                      <TableHead className="py-2 px-3">Sender ID</TableHead>
+                      <TableHead className="py-2 px-3">Latency</TableHead>
+                      <TableHead className="py-2 px-3">Status</TableHead>
+                      <TableHead className="py-2 px-3 text-right">Inspect</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-slate-100">
+                    {trafficMessages.map((m) => (
+                      <TableRow key={m.id || m.messageId} className="hover:bg-slate-50">
+                        <TableCell className="py-2 px-3 font-bold text-blue-600">{m.messageId}</TableCell>
+                        <TableCell className="py-2 px-3 font-sans font-semibold text-slate-800">{m.customerName}</TableCell>
+                        <TableCell className="py-2 px-3">{m.destination}</TableCell>
+                        <TableCell className="py-2 px-3 font-mono text-slate-700">{m.senderId}</TableCell>
+                        <TableCell className="py-2 px-3">{m.latencyMs} ms</TableCell>
+                        <TableCell className="py-2 px-3"><StatusBadge status={m.status} /></TableCell>
+                        <TableCell className="py-2 px-3 text-right font-sans">
+                          <Button
+                            onClick={() => setSelectedMessage(m)}
+                            variant="link"
+                            className="h-auto p-0"
+                          >
+                            Inspect
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </div>
         )}
 
@@ -350,30 +445,38 @@ export default function SupplierDetailPage() {
             <h3 className="font-bold uppercase text-slate-700 text-xs">
               Outbound Dispatch Logs
             </h3>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left text-[11px]">
-                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <TableRow>
-                    <TableHead className="py-2 px-3">Timestamp</TableHead>
-                    <TableHead className="py-2 px-3">Method & Endpoint</TableHead>
-                    <TableHead className="py-2 px-3">Status Code</TableHead>
-                    <TableHead className="py-2 px-3">Latency</TableHead>
-                    <TableHead className="py-2 px-3">Result</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100">
-                  {supLogs.map((l) => (
-                    <TableRow key={l.id} className="hover:bg-slate-50">
-                      <TableCell className="py-2 px-3 text-slate-500">{l.timestamp.slice(11, 19)}</TableCell>
-                      <TableCell className="py-2 px-3 text-slate-800 font-bold">{l.method} {l.endpoint}</TableCell>
-                      <TableCell className="py-2 px-3 font-bold text-emerald-700">{l.statusCode}</TableCell>
-                      <TableCell className="py-2 px-3">{l.latencyMs} ms</TableCell>
-                      <TableCell className="py-2 px-3"><StatusBadge status={l.status} /></TableCell>
+            {requestLogs.length === 0 ? (
+              <div className="p-8 text-center text-slate-400 border border-slate-200 rounded-lg">
+                No outbound HTTP/SMPP request logs recorded for this supplier.
+              </div>
+            ) : (
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <Table className="w-full text-xs text-left text-[11px]">
+                  <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                    <TableRow>
+                      <TableHead className="py-2 px-3">Timestamp</TableHead>
+                      <TableHead className="py-2 px-3">Method & Endpoint</TableHead>
+                      <TableHead className="py-2 px-3">Status Code</TableHead>
+                      <TableHead className="py-2 px-3">Latency</TableHead>
+                      <TableHead className="py-2 px-3">Result</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-slate-100">
+                    {requestLogs.map((l, idx) => (
+                      <TableRow key={l.id || idx} className="hover:bg-slate-50">
+                        <TableCell className="py-2 px-3 text-slate-500">
+                          {l.createdAt ? formatDateTime(l.createdAt) : l.timestamp ? String(l.timestamp).slice(11, 19) : "N/A"}
+                        </TableCell>
+                        <TableCell className="py-2 px-3 text-slate-800 font-bold">{l.method || "POST"} {l.endpoint || l.url || "/dispatch"}</TableCell>
+                        <TableCell className="py-2 px-3 font-bold text-emerald-700">{l.statusCode || 200}</TableCell>
+                        <TableCell className="py-2 px-3">{l.latencyMs || l.durationMs || 0} ms</TableCell>
+                        <TableCell className="py-2 px-3"><StatusBadge status={l.status || "SUCCESS"} /></TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </div>
         )}
 
@@ -383,30 +486,36 @@ export default function SupplierDetailPage() {
             <h3 className="font-bold uppercase text-slate-700 text-xs">
               DLR Callbacks Received from {supplier.name}
             </h3>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left text-[11px]">
-                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <TableRow>
-                    <TableHead className="py-2 px-3">Internal ID</TableHead>
-                    <TableHead className="py-2 px-3">Supplier MsgID</TableHead>
-                    <TableHead className="py-2 px-3">Destination</TableHead>
-                    <TableHead className="py-2 px-3">Raw Status</TableHead>
-                    <TableHead className="py-2 px-3">Normalized DLR</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100">
-                  {supDlr.map((d) => (
-                    <TableRow key={d.id} className="hover:bg-slate-50">
-                      <TableCell className="py-2 px-3 font-bold text-blue-600">{d.internalMessageId}</TableCell>
-                      <TableCell className="py-2 px-3 text-slate-700">{d.supplierMessageId}</TableCell>
-                      <TableCell className="py-2 px-3">{d.destination}</TableCell>
-                      <TableCell className="py-2 px-3 text-slate-700">{d.supplierStatus}</TableCell>
-                      <TableCell className="py-2 px-3"><StatusBadge status={d.normalizedStatus} /></TableCell>
+            {supDlr.length === 0 ? (
+              <div className="p-8 text-center text-slate-400 border border-slate-200 rounded-lg">
+                No DLR callbacks received from this supplier yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <Table className="w-full text-xs text-left text-[11px]">
+                  <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                    <TableRow>
+                      <TableHead className="py-2 px-3">Internal ID</TableHead>
+                      <TableHead className="py-2 px-3">Destination</TableHead>
+                      <TableHead className="py-2 px-3">Sender ID</TableHead>
+                      <TableHead className="py-2 px-3">Normalized DLR</TableHead>
+                      <TableHead className="py-2 px-3">Carrier Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-slate-100">
+                    {supDlr.map((d) => (
+                      <TableRow key={d.id || d.messageId} className="hover:bg-slate-50">
+                        <TableCell className="py-2 px-3 font-bold text-blue-600">{d.messageId}</TableCell>
+                        <TableCell className="py-2 px-3">{d.destination}</TableCell>
+                        <TableCell className="py-2 px-3 font-mono text-slate-700">{d.senderId}</TableCell>
+                        <TableCell className="py-2 px-3"><StatusBadge status={d.status} /></TableCell>
+                        <TableCell className="py-2 px-3 text-slate-700 font-mono">{d.supplierStatusCode || "DELIVRD"}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </div>
         )}
 
@@ -416,28 +525,34 @@ export default function SupplierDetailPage() {
             <h3 className="font-bold uppercase text-slate-700 text-xs">
               Supplier Purchase Cost Deck
             </h3>
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
-              <Table className="w-full text-xs text-left text-[11px]">
-                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                  <TableRow>
-                    <TableHead className="py-2 px-3">Country</TableHead>
-                    <TableHead className="py-2 px-3">Operator</TableHead>
-                    <TableHead className="py-2 px-3">Traffic Category</TableHead>
-                    <TableHead className="py-2 px-3">Purchase Cost</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="divide-y divide-slate-100">
-                  {supPricing.map((p) => (
-                    <TableRow key={p.id} className="hover:bg-slate-50">
-                      <TableCell className="py-2 px-3 font-bold text-slate-800">{p.country}</TableCell>
-                      <TableCell className="py-2 px-3">{p.operator}</TableCell>
-                      <TableCell className="py-2 px-3">{p.trafficType}</TableCell>
-                      <TableCell className="py-2 px-3 font-bold text-emerald-700">${p.costPerSms.toFixed(4)}</TableCell>
+            {rates.length === 0 ? (
+              <div className="p-8 text-center text-slate-400 border border-slate-200 rounded-lg">
+                No custom rate deck configured. Standard base rate ($0.0092/SMS) applies.
+              </div>
+            ) : (
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <Table className="w-full text-xs text-left text-[11px]">
+                  <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                    <TableRow>
+                      <TableHead className="py-2 px-3">Country / Prefix</TableHead>
+                      <TableHead className="py-2 px-3">Operator</TableHead>
+                      <TableHead className="py-2 px-3">MCC / MNC</TableHead>
+                      <TableHead className="py-2 px-3">Purchase Cost</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-slate-100">
+                    {rates.map((p, idx) => (
+                      <TableRow key={p.id || idx} className="hover:bg-slate-50">
+                        <TableCell className="py-2 px-3 font-bold text-slate-800">{p.country || p.countryCode || p.prefix}</TableCell>
+                        <TableCell className="py-2 px-3">{p.operator || p.networkName || "All Networks"}</TableCell>
+                        <TableCell className="py-2 px-3 font-mono text-slate-500">{p.mccMnc || p.mcc || "-"}</TableCell>
+                        <TableCell className="py-2 px-3 font-bold text-emerald-700">${Number(p.rate || p.costPerSms || 0).toFixed(4)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </div>
         )}
 
@@ -450,10 +565,10 @@ export default function SupplierDetailPage() {
             <div className="border border-slate-200 rounded-lg p-4 bg-emerald-50">
               <span className="text-emerald-800 uppercase text-[11px] font-semibold">Available Prepaid Deposit</span>
               <div className="text-3xl font-bold text-emerald-900 mt-1">
-                {formatCurrency(supplier.balance, (supplier as any).currency || (supplier as any).defaultCurrency || "USD")}
+                {formatCurrency(supplier.balance ?? 0, supplier.currency || supplier.defaultCurrency || "USD")}
               </div>
               <span className="text-[10px] text-emerald-700 mt-1 block">
-                Estimated coverage: ~{formatNumber(Math.round(supplier.balance / ((supplier as any).costPerSms || 0.0092)))} SMS at current rate
+                Estimated coverage: ~{formatNumber(Math.round((supplier.balance ?? 0) / ((supplier as any).costPerSms || 0.0092)))} SMS at current rate
               </span>
             </div>
           </div>
@@ -471,13 +586,13 @@ export default function SupplierDetailPage() {
               </div>
             ) : (
               <div className="space-y-2">
-                {supErrors.map((err) => (
-                  <div key={err.id} className="p-3 bg-rose-50 border border-rose-200 rounded-md text-rose-800 text-[11px]">
+                {supErrors.map((err, idx) => (
+                  <div key={err.id || idx} className="p-3 bg-rose-50 border border-rose-200 rounded-md text-rose-800 text-[11px]">
                     <div className="flex justify-between font-bold">
-                      <span>HTTP {err.statusCode} - {err.status}</span>
-                      <span>{err.timestamp.slice(11, 19)}</span>
+                      <span>HTTP {err.statusCode || 500} - {err.status || "ERROR"}</span>
+                      <span>{err.createdAt ? formatDateTime(err.createdAt) : err.timestamp ? String(err.timestamp).slice(11, 19) : ""}</span>
                     </div>
-                    <div className="mt-1 font-mono">{err.endpoint} (Latency: {err.latencyMs}ms)</div>
+                    <div className="mt-1 font-mono">{err.endpoint || err.url || "Dispatch"} (Latency: {err.latencyMs || 0}ms)</div>
                   </div>
                 ))}
               </div>

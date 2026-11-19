@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Settings, CheckCircle2, RotateCw } from "lucide-react";
 import { toast } from "sonner";
@@ -17,8 +17,38 @@ export default function SettingsPage() {
   const [defaultCurrency, setDefaultCurrency] = useState("USD");
   const [autoRebalance, setAutoRebalance] = useState(true);
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("revox_platform_settings");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.platformName) setPlatformName(parsed.platformName);
+        if (parsed.tagline) setTagline(parsed.tagline);
+        if (parsed.dlrValidityHours !== undefined) setDlrValidityHours(parsed.dlrValidityHours);
+        if (parsed.defaultCurrency) setDefaultCurrency(parsed.defaultCurrency);
+        if (parsed.autoRebalance !== undefined) setAutoRebalance(parsed.autoRebalance);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    try {
+      localStorage.setItem(
+        "revox_platform_settings",
+        JSON.stringify({
+          platformName,
+          tagline,
+          dlrValidityHours,
+          defaultCurrency,
+          autoRebalance,
+        })
+      );
+    } catch {
+      // ignore
+    }
     toast.success("Platform settings updated successfully!");
   };
 

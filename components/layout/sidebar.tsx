@@ -40,8 +40,8 @@ import {
   BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAppData } from "@/lib/mock-data/store";
-import { monitoringApi } from "@/lib/api-client";
+// Mock store replaced with live backend telemetry
+import { monitoringApi, smppAccountsApi } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -60,10 +60,20 @@ interface NavSection {
 
 export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCollapsed: (val: boolean) => void }) {
   const pathname = usePathname();
-  const { smppSessions, suppliers, messages } = useAppData();
+  const [activeBinds, setActiveBinds] = useState(0);
   const [flaggedFrauds, setFlaggedFrauds] = useState(0);
 
-  const activeBinds = smppSessions.filter((s) => s.status === "Bound").length;
+  // Live SMPP telemetry from backend daemon
+  useEffect(() => {
+    smppAccountsApi
+      .getServerStatus()
+      .then((res) => {
+        if (res.success && res.data) {
+          setActiveBinds(res.data.activeConnectionsCount || 0);
+        }
+      })
+      .catch(() => {});
+  }, [pathname]);
 
   useEffect(() => {
     monitoringApi

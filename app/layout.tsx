@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { AppDataProvider } from "@/lib/mock-data/store";
 import { AuthProvider } from "@/lib/auth-context";
 import { AppShell } from "@/components/layout/app-shell";
 
@@ -32,9 +31,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased bg-slate-50 text-slate-900`}
       >
         <AuthProvider>
-          <AppDataProvider>
-            <AppShell>{children}</AppShell>
-          </AppDataProvider>
+          <AppShell>{children}</AppShell>
         </AuthProvider>
       </body>
     </html>
