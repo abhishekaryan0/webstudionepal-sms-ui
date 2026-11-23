@@ -241,7 +241,7 @@ export function MessageDetailDrawer({ message: rawMessage, onClose }: MessageDet
                         <span className="text-cyan-700 font-bold text-[10px]">{message.supplierResponseLatencyMs}ms Latency</span>
                       </div>
                       <p className="text-slate-600 mt-1">
-                        HTTP/REST request submitted to Nepal Supplier endpoint. Upstream returned{" "}
+                        HTTP/REST request submitted to {message.supplierName || "Upstream Provider"} endpoint. Upstream returned{" "}
                         <span className="font-mono font-semibold text-emerald-700">{message.supplierResponseCode}</span>.
                       </p>
                       <div className="text-[10px] font-mono text-slate-500 mt-1">
