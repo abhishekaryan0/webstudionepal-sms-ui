@@ -8,18 +8,12 @@ import {
   Search,
   RefreshCw,
   Play,
-  CheckCircle2,
-  AlertTriangle,
   Trash2,
-  ExternalLink,
-  ShieldCheck,
-  Layers,
   Power,
-  Sliders,
-  DollarSign,
-  Gauge,
-  ArrowRight,
-  Sparkles,
+  Pencil,
+  Info,
+  AlertTriangle,
+  CheckCircle2,
 } from "lucide-react";
 import {
   routingApi,
@@ -39,6 +33,30 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  OperatorMccMncRules,
+  OperatorRuleRow,
+  COMMON_COUNTRIES,
+  createEmptyOperatorRow,
+  validateOperatorRules,
+} from "@/components/switching/operator-mcc-mnc-rules";
+
+const DEFAULT_FORM_DATA = {
+  ruleCode: "",
+  name: "",
+  description: "",
+  policyType: "PREFIX_BASED",
+  targetSupplierId: "",
+  targetRouteGroupId: "",
+  priority: 1,
+  supplierBaseCost: 0.0092,
+  customerSellingRate: 0.0145,
+  currency: "USD",
+  tpsCeiling: 250,
+  conditionType: "PREFIX",
+  conditionOperator: "STARTS_WITH",
+  conditionValue: "977",
+};
 
 export default function RoutingPage() {
   const [rules, setRules] = useState<RoutingRuleRecord[]>([]);
@@ -49,34 +67,26 @@ export default function RoutingPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
-  // Modals
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  // Create / Edit Modal
+  const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
+  const [editingRule, setEditingRule] = useState<RoutingRuleRecord | null>(null);
   const [isSimulateModalOpen, setIsSimulateModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form State
   const [targetType, setTargetType] = useState<"SUPPLIER" | "ROUTE_GROUP">("SUPPLIER");
-  const [formData, setFormData] = useState({
-    ruleCode: "",
-    name: "",
-    description: "",
-    policyType: "PREFIX_BASED",
-    targetSupplierId: "",
-    targetRouteGroupId: "",
-    priority: 1,
-    supplierBaseCost: 0.0092,
-    customerSellingRate: 0.0145,
-    currency: "USD",
-    tpsCeiling: 250,
-    conditionType: "PREFIX",
-    conditionOperator: "STARTS_WITH",
-    conditionValue: "977",
-  });
+  const [formData, setFormData] = useState(DEFAULT_FORM_DATA);
+  const [operatorRows, setOperatorRows] = useState<OperatorRuleRow[]>([createEmptyOperatorRow(1)]);
+  const [operatorRowErrors, setOperatorRowErrors] = useState<Record<string, string>>({});
 
   // Simulator State
   const [simPhone, setSimPhone] = useState("+9779841234567");
   const [simCustomerId, setSimCustomerId] = useState<string>("ALL");
   const [simSenderId, setSimSenderId] = useState("");
+  const [simMcc, setSimMcc] = useState("");
+  const [simMnc, setSimMnc] = useState("");
+  const [simCountry, setSimCountry] = useState("");
+  const [simOperatorName, setSimOperatorName] = useState("");
   const [isSimulating, setIsSimulating] = useState(false);
   const [simResult, setSimResult] = useState<RouteSimulateResponse | null>(null);
 
@@ -116,94 +126,211 @@ export default function RoutingPage() {
     loadData();
   }, [loadData]);
 
-  // Set default target supplier when modal opens
+  // Set default target supplier when suppliers load
   useEffect(() => {
-    if (suppliers.length > 0 && !formData.targetSupplierId) {
-      setFormData((prev) => ({ ...prev, targetSupplierId: suppliers[0].id }));
+    if (!editingRule) {
+      if (suppliers.length > 0 && !formData.targetSupplierId) {
+        setFormData((prev) => ({ ...prev, targetSupplierId: suppliers[0].id }));
+      }
+      if (routeGroups.length > 0 && !formData.targetRouteGroupId) {
+        setFormData((prev) => ({ ...prev, targetRouteGroupId: routeGroups[0].id }));
+      }
     }
-    if (routeGroups.length > 0 && !formData.targetRouteGroupId) {
-      setFormData((prev) => ({ ...prev, targetRouteGroupId: routeGroups[0].id }));
+  }, [suppliers, routeGroups, formData.targetSupplierId, formData.targetRouteGroupId, editingRule]);
+
+  const openCreateModal = () => {
+    setEditingRule(null);
+    setTargetType("SUPPLIER");
+    setFormData({
+      ...DEFAULT_FORM_DATA,
+      targetSupplierId: suppliers[0]?.id || "",
+      targetRouteGroupId: routeGroups[0]?.id || "",
+    });
+    setOperatorRows([createEmptyOperatorRow(1)]);
+    setOperatorRowErrors({});
+    setIsPolicyModalOpen(true);
+  };
+
+  const openEditModal = (rule: RoutingRuleRecord) => {
+    setEditingRule(rule);
+    setTargetType(rule.targetRouteGroupId ? "ROUTE_GROUP" : "SUPPLIER");
+
+    const firstCond = rule.conditions?.[0];
+    setFormData({
+      ruleCode: rule.ruleCode,
+      name: rule.name,
+      description: rule.description || "",
+      policyType: rule.policyType,
+      targetSupplierId: rule.targetSupplierId || suppliers[0]?.id || "",
+      targetRouteGroupId: rule.targetRouteGroupId || routeGroups[0]?.id || "",
+      priority: rule.priority,
+      supplierBaseCost: Number(rule.supplierBaseCost ?? 0.0092),
+      customerSellingRate: Number(rule.customerSellingRate ?? 0.0145),
+      currency: rule.currency || "USD",
+      tpsCeiling: rule.tpsCeiling || 250,
+      conditionType: firstCond?.conditionType || (rule.policyType === "COUNTRY_BASED" ? "COUNTRY" : "PREFIX"),
+      conditionOperator: firstCond?.operator || "EQUALS",
+      conditionValue: firstCond?.value || "",
+    });
+
+    if (rule.policyType === "OPERATOR_BASED" && rule.conditions?.length > 0) {
+      setOperatorRows(
+        rule.conditions.map((c, idx) => ({
+          localId: c.id || `op-edit-${idx}`,
+          id: c.id,
+          mcc: c.mcc || "",
+          mnc: c.mnc || "",
+          operatorName: c.operatorName || "",
+          country: c.country || "",
+          matchMode: (c.matchMode === "MCC_ONLY" ? "MCC_ONLY" : "EXACT_MCC_MNC") as "EXACT_MCC_MNC" | "MCC_ONLY",
+          priority: c.priority ?? idx + 1,
+          isActive: c.isActive !== false,
+        }))
+      );
+    } else {
+      setOperatorRows([createEmptyOperatorRow(1)]);
     }
-  }, [suppliers, routeGroups, formData.targetSupplierId, formData.targetRouteGroupId]);
+    setOperatorRowErrors({});
+    setIsPolicyModalOpen(true);
+  };
+
+  const handlePolicyTypeChange = (newPolicyType: string) => {
+    let defaultCondType = formData.conditionType;
+    let defaultCondOp = formData.conditionOperator;
+    let defaultCondVal = formData.conditionValue;
+
+    if (newPolicyType === "PREFIX_BASED") {
+      defaultCondType = "PREFIX";
+      defaultCondOp = "STARTS_WITH";
+      if (!defaultCondVal) defaultCondVal = "880";
+    } else if (newPolicyType === "COUNTRY_BASED") {
+      defaultCondType = "COUNTRY";
+      defaultCondOp = "EQUALS";
+      if (!defaultCondVal || /^[0-9]+$/.test(defaultCondVal)) defaultCondVal = "BD";
+    } else if (newPolicyType === "CUSTOMER_SPECIFIC") {
+      defaultCondType = "CUSTOMER_ID";
+      defaultCondOp = "EQUALS";
+      defaultCondVal = customers[0]?.id || "";
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      policyType: newPolicyType,
+      conditionType: defaultCondType,
+      conditionOperator: defaultCondOp,
+      conditionValue: defaultCondVal,
+    }));
+    setOperatorRowErrors({});
+  };
 
   // Filtered Rules
   const filteredRules = useMemo(() => {
     return rules.filter((r) => {
+      const q = searchTerm.toLowerCase();
       const matchesSearch =
         !searchTerm ||
-        r.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        r.ruleCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (r.targetSupplier?.name && r.targetSupplier.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        (r.targetRouteGroup?.name && r.targetRouteGroup.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        r.conditions.some((c) => c.value.toLowerCase().includes(searchTerm.toLowerCase()));
+        r.name.toLowerCase().includes(q) ||
+        r.ruleCode.toLowerCase().includes(q) ||
+        (r.targetSupplier?.name && r.targetSupplier.name.toLowerCase().includes(q)) ||
+        (r.targetRouteGroup?.name && r.targetRouteGroup.name.toLowerCase().includes(q)) ||
+        r.conditions.some(
+          (c) =>
+            c.value.toLowerCase().includes(q) ||
+            (c.mcc && c.mcc.toLowerCase().includes(q)) ||
+            (c.mnc && c.mnc.toLowerCase().includes(q)) ||
+            (c.operatorName && c.operatorName.toLowerCase().includes(q))
+        );
 
-      const matchesStatus = statusFilter === "ALL" || r.status === statusFilter;
+      const normalizedStatus = r.status === "INACTIVE" ? "DISABLED" : r.status;
+      const matchesStatus = statusFilter === "ALL" || normalizedStatus === statusFilter;
       return matchesSearch && matchesStatus;
     });
   }, [rules, searchTerm, statusFilter]);
 
-  // Handle Create Rule
-  const handleCreate = async (e: React.FormEvent) => {
+  // Handle Create or Update Rule
+  const handleSavePolicy = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      toast.error("Please enter a route name");
+      toast.error("Please enter a route policy name");
       return;
     }
 
-    const ruleCode =
-      formData.ruleCode.trim() ||
-      `RR-${formData.name.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)}-${Math.floor(Math.random() * 900 + 100)}`;
+    let conditionsPayload: any[] = [];
+
+    if (formData.policyType === "OPERATOR_BASED") {
+      const validation = validateOperatorRules(operatorRows);
+      setOperatorRowErrors(validation.rowErrors);
+      if (!validation.valid) {
+        toast.error(validation.summaryError || "Please fix MCC/MNC validation errors");
+        return;
+      }
+      conditionsPayload = operatorRows.map((row) => ({
+        conditionType: "OPERATOR_MCC_MNC",
+        operator: "EQUALS",
+        mcc: row.mcc.trim(),
+        mnc: row.matchMode === "EXACT_MCC_MNC" ? row.mnc.trim() : null,
+        matchMode: row.matchMode,
+        operatorName: row.operatorName.trim() || null,
+        country: row.country.trim() || null,
+        priority: Number(row.priority) || 1,
+        isActive: row.isActive,
+        value: row.matchMode === "EXACT_MCC_MNC" ? `${row.mcc.trim()}-${row.mnc.trim()}` : `${row.mcc.trim()}-*`,
+        logicGate: "OR",
+      }));
+    } else if (formData.policyType === "CATCH_ALL" || formData.policyType === "PRIORITY_BASED") {
+      conditionsPayload = [];
+    } else {
+      if (!formData.conditionValue.trim()) {
+        toast.error("Please enter a match condition value");
+        return;
+      }
+      conditionsPayload = [
+        {
+          conditionType: formData.conditionType,
+          operator: formData.conditionOperator,
+          value: formData.conditionValue.trim(),
+          logicGate: "AND",
+        },
+      ];
+    }
 
     setIsSubmitting(true);
     try {
-      const payload: any = {
-        ruleCode,
+      const basePayload: any = {
         name: formData.name.trim(),
         description: formData.description.trim() || undefined,
         policyType: formData.policyType,
-        targetSupplierId: targetType === "SUPPLIER" ? formData.targetSupplierId || undefined : undefined,
-        targetRouteGroupId: targetType === "ROUTE_GROUP" ? formData.targetRouteGroupId || undefined : undefined,
+        targetSupplierId: targetType === "SUPPLIER" ? formData.targetSupplierId || null : null,
+        targetRouteGroupId: targetType === "ROUTE_GROUP" ? formData.targetRouteGroupId || null : null,
         priority: Number(formData.priority) || 1,
         supplierBaseCost: Number(formData.supplierBaseCost) || 0.009,
         customerSellingRate: Number(formData.customerSellingRate) || 0.014,
         currency: formData.currency || "USD",
         tpsCeiling: Number(formData.tpsCeiling) || 200,
-        conditions: formData.conditionValue.trim()
-          ? [
-              {
-                conditionType: formData.conditionType,
-                operator: formData.conditionOperator,
-                value: formData.conditionValue.trim(),
-                logicGate: "AND",
-              },
-            ]
-          : [],
+        conditions: conditionsPayload,
       };
 
-      const res = await routingApi.create(payload);
-      if (res.success) {
-        toast.success(`Routing policy '${formData.name}' created successfully!`);
-        setIsAddModalOpen(false);
-        setFormData({
-          ruleCode: "",
-          name: "",
-          description: "",
-          policyType: "PREFIX_BASED",
-          targetSupplierId: suppliers[0]?.id || "",
-          targetRouteGroupId: routeGroups[0]?.id || "",
-          priority: 1,
-          supplierBaseCost: 0.0092,
-          customerSellingRate: 0.0145,
-          currency: "USD",
-          tpsCeiling: 250,
-          conditionType: "PREFIX",
-          conditionOperator: "STARTS_WITH",
-          conditionValue: "977",
-        });
-        loadData();
+      if (editingRule) {
+        const res = await routingApi.update(editingRule.id, basePayload);
+        if (res.success) {
+          toast.success(`Routing policy '${formData.name}' updated successfully!`);
+          setIsPolicyModalOpen(false);
+          setEditingRule(null);
+          loadData();
+        }
+      } else {
+        const ruleCode =
+          formData.ruleCode.trim() ||
+          `RR-${formData.name.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)}-${Math.floor(Math.random() * 900 + 100)}`;
+        const res = await routingApi.create({ ...basePayload, ruleCode });
+        if (res.success) {
+          toast.success(`Routing policy '${formData.name}' created successfully!`);
+          setIsPolicyModalOpen(false);
+          loadData();
+        }
       }
     } catch (err: any) {
-      toast.error(err?.message || "Failed to create routing rule");
+      toast.error(err?.message || "Failed to save routing rule");
     } finally {
       setIsSubmitting(false);
     }
@@ -211,7 +338,7 @@ export default function RoutingPage() {
 
   // Handle Status Toggle
   const handleToggleStatus = async (rule: RoutingRuleRecord) => {
-    const nextStatus = rule.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+    const nextStatus = rule.status === "ACTIVE" ? "DISABLED" : "ACTIVE";
     try {
       const res = await routingApi.toggleStatus(rule.id, nextStatus as any);
       if (res.success) {
@@ -247,6 +374,17 @@ export default function RoutingPage() {
       return;
     }
 
+    const cleanMcc = simMcc.trim();
+    const cleanMnc = simMnc.trim();
+    if (cleanMcc && !/^[0-9]{3}$/.test(cleanMcc)) {
+      toast.error("Simulation MCC must be exactly 3 digits (e.g. 470)");
+      return;
+    }
+    if (cleanMnc && !/^[0-9]{2,3}$/.test(cleanMnc)) {
+      toast.error("Simulation MNC must be 2 or 3 digits (e.g. 01)");
+      return;
+    }
+
     setIsSimulating(true);
     setSimResult(null);
     try {
@@ -255,7 +393,11 @@ export default function RoutingPage() {
         destinationNumber: simPhone.trim(),
         customerId: simCustomerId !== "ALL" ? simCustomerId : undefined,
         senderId: simSenderId.trim() || undefined,
-      } as any);
+        mcc: cleanMcc || undefined,
+        mnc: cleanMnc || undefined,
+        country: simCountry.trim() || undefined,
+        operatorName: simOperatorName.trim() || undefined,
+      });
 
       if (res.success) {
         setSimResult(res.data);
@@ -291,7 +433,7 @@ export default function RoutingPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Configure dynamic prefix routing, lowest cost routing (LCR), and supplier priorities
+            Configure operator MCC/MNC routing, prefix routing, lowest cost routing (LCR), and supplier priorities
           </p>
         </div>
 
@@ -313,7 +455,7 @@ export default function RoutingPage() {
             </Link>
           </Button>
 
-          <Button onClick={() => setIsAddModalOpen(true)} size="sm">
+          <Button onClick={openCreateModal} size="sm">
             <Plus className="w-3.5 h-3.5" />
             <span>Create Route</span>
           </Button>
@@ -327,7 +469,7 @@ export default function RoutingPage() {
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search by route code, name, supplier, prefix..."
+              placeholder="Search by route, supplier, prefix, MCC/MNC..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-8 text-xs font-mono h-8"
@@ -343,12 +485,18 @@ export default function RoutingPage() {
               <SelectContent>
                 <SelectItem value="ALL">All Statuses</SelectItem>
                 <SelectItem value="ACTIVE">Active Only</SelectItem>
-                <SelectItem value="INACTIVE">Inactive Only</SelectItem>
+                <SelectItem value="DISABLED">Disabled Only</SelectItem>
                 <SelectItem value="SUSPENDED">Suspended Only</SelectItem>
               </SelectContent>
             </Select>
 
-            <Button onClick={loadData} variant="ghost" size="icon" className="h-8 w-8 text-slate-500 hover:text-slate-900" title="Refresh">
+            <Button
+              onClick={loadData}
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-slate-500 hover:text-slate-900"
+              title="Refresh"
+            >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             </Button>
           </div>
@@ -372,7 +520,7 @@ export default function RoutingPage() {
                 : "No routes match your search filters."}
             </p>
             {rules.length === 0 && (
-              <Button onClick={() => setIsAddModalOpen(true)} size="sm" className="mt-2">
+              <Button onClick={openCreateModal} size="sm" className="mt-2">
                 <Plus className="w-3.5 h-3.5" />
                 <span>Create Wholesale Route</span>
               </Button>
@@ -385,13 +533,13 @@ export default function RoutingPage() {
                 <TableRow>
                   <TableHead className="py-2.5 px-3">Route ID & Name</TableHead>
                   <TableHead className="py-2.5 px-3">Policy Type</TableHead>
-                  <TableHead className="py-2.5 px-3">Match Condition</TableHead>
+                  <TableHead className="py-2.5 px-3">Match Conditions</TableHead>
                   <TableHead className="py-2.5 px-3 font-sans">Target Upstream Carrier / Group</TableHead>
                   <TableHead className="py-2.5 px-3">Priority</TableHead>
                   <TableHead className="py-2.5 px-3">Base Cost</TableHead>
-                  <TableHead className="py-2.5 px-3">Client Selling Rate</TableHead>
+                  <TableHead className="py-2.5 px-3">Client Rate</TableHead>
                   <TableHead className="py-2.5 px-3">Gross Margin</TableHead>
-                  <TableHead className="py-2.5 px-3">TPS Ceiling</TableHead>
+                  <TableHead className="py-2.5 px-3">TPS</TableHead>
                   <TableHead className="py-2.5 px-3">Status</TableHead>
                   <TableHead className="py-2.5 px-3 text-right">Actions</TableHead>
                 </TableRow>
@@ -400,9 +548,6 @@ export default function RoutingPage() {
                 {filteredRules.map((rule) => {
                   const { margin, marginPct } = calculateMargin(rule.supplierBaseCost, rule.customerSellingRate);
                   const firstCondition = rule.conditions[0];
-                  const conditionStr = firstCondition
-                    ? `${firstCondition.conditionType}: ${firstCondition.value}${firstCondition.operator === "STARTS_WITH" ? "*" : ""}`
-                    : "Catch-All (All Traffic)";
 
                   return (
                     <TableRow key={rule.id} className="hover:bg-slate-50 transition-colors">
@@ -413,33 +558,53 @@ export default function RoutingPage() {
 
                       <TableCell className="py-2.5 px-3">
                         <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-[10px] border border-blue-200">
-                          {rule.policyType.replace("_", " ")}
+                          {rule.policyType.replace(/_/g, " ")}
                         </span>
                       </TableCell>
 
                       <TableCell className="py-2.5 px-3 font-bold text-slate-800">
-                        {conditionStr}
+                        {rule.policyType === "OPERATOR_BASED" && rule.conditions.length > 0 ? (
+                          <div className="flex flex-wrap gap-1 max-w-xs">
+                            {rule.conditions.map((c) => (
+                              <span
+                                key={c.id}
+                                className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] font-mono text-slate-800"
+                              >
+                                {c.mcc}/{c.matchMode === "MCC_ONLY" ? "*" : c.mnc}
+                                {c.operatorName ? ` (${c.operatorName})` : ""}
+                              </span>
+                            ))}
+                          </div>
+                        ) : firstCondition ? (
+                          `${firstCondition.conditionType}: ${firstCondition.value}${
+                            firstCondition.operator === "STARTS_WITH" ? "*" : ""
+                          }`
+                        ) : (
+                          "Catch-All (All Traffic)"
+                        )}
                       </TableCell>
 
                       <TableCell className="py-2.5 px-3 font-sans">
                         {rule.targetSupplier ? (
                           <div>
                             <span className="font-semibold text-blue-600 block">{rule.targetSupplier.name}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">{rule.targetSupplier.protocol} Direct</span>
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {rule.targetSupplier.protocol} Direct
+                            </span>
                           </div>
                         ) : rule.targetRouteGroup ? (
                           <div>
                             <span className="font-semibold text-purple-600 block">{rule.targetRouteGroup.name}</span>
-                            <span className="text-[10px] text-purple-500 font-mono">Route Group ({rule.targetRouteGroup.strategy})</span>
+                            <span className="text-[10px] text-purple-500 font-mono">
+                              Route Group ({rule.targetRouteGroup.strategy})
+                            </span>
                           </div>
                         ) : (
                           <span className="text-slate-400 italic">None assigned</span>
                         )}
                       </TableCell>
 
-                      <TableCell className="py-2.5 px-3 font-bold text-slate-900">
-                        Priority {rule.priority}
-                      </TableCell>
+                      <TableCell className="py-2.5 px-3 font-bold text-slate-900">Priority {rule.priority}</TableCell>
 
                       <TableCell className="py-2.5 px-3 text-slate-600 font-mono">
                         ${Number(rule.supplierBaseCost || 0).toFixed(4)}
@@ -455,9 +620,7 @@ export default function RoutingPage() {
                         </span>
                       </TableCell>
 
-                      <TableCell className="py-2.5 px-3 text-slate-700 font-mono">
-                        {rule.tpsCeiling} TPS
-                      </TableCell>
+                      <TableCell className="py-2.5 px-3 text-slate-700 font-mono">{rule.tpsCeiling} TPS</TableCell>
 
                       <TableCell className="py-2.5 px-3">
                         <StatusBadge status={rule.status} />
@@ -467,25 +630,46 @@ export default function RoutingPage() {
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             onClick={() => {
-                              if (firstCondition?.conditionType === "PREFIX") {
+                              if (rule.policyType === "OPERATOR_BASED" && firstCondition?.mcc) {
+                                setSimMcc(firstCondition.mcc);
+                                setSimMnc(firstCondition.mnc || "");
+                                setSimCountry(firstCondition.country || "");
+                                setSimOperatorName(firstCondition.operatorName || "");
+                              } else if (firstCondition?.conditionType === "PREFIX") {
                                 setSimPhone(`+${firstCondition.value}1234567`);
+                                setSimMcc("");
+                                setSimMnc("");
                               }
                               setIsSimulateModalOpen(true);
                             }}
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7 text-slate-500 hover:text-blue-600"
-                            title="Test this route"
+                            title="Simulate this route"
                           >
                             <Play className="w-3.5 h-3.5" />
+                          </Button>
+
+                          <Button
+                            onClick={() => openEditModal(rule)}
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-slate-500 hover:text-blue-600"
+                            title="Edit route"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
                           </Button>
 
                           <Button
                             onClick={() => handleToggleStatus(rule)}
                             variant="ghost"
                             size="icon"
-                            className={`h-7 w-7 ${rule.status === "ACTIVE" ? "text-emerald-600 hover:text-rose-600" : "text-slate-400 hover:text-emerald-600"}`}
-                            title={rule.status === "ACTIVE" ? "Deactivate route" : "Activate route"}
+                            className={`h-7 w-7 ${
+                              rule.status === "ACTIVE"
+                                ? "text-emerald-600 hover:text-rose-600"
+                                : "text-slate-400 hover:text-emerald-600"
+                            }`}
+                            title={rule.status === "ACTIVE" ? "Disable route" : "Activate route"}
                           >
                             <Power className="w-3.5 h-3.5" />
                           </Button>
@@ -510,21 +694,24 @@ export default function RoutingPage() {
         )}
       </Card>
 
-      {/* Create Wholesale Route Modal */}
+      {/* Create / Edit Wholesale Route Modal */}
       <Modal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        title="Create Wholesale Routing Policy"
+        isOpen={isPolicyModalOpen}
+        onClose={() => {
+          setIsPolicyModalOpen(false);
+          setEditingRule(null);
+        }}
+        title={editingRule ? `Edit Wholesale Routing Policy (${editingRule.ruleCode})` : "Create Wholesale Routing Policy"}
         subtitle="Defines carrier selection criteria, priority weights, and financial rate deck"
-        maxWidth="xl"
+        maxWidth="2xl"
       >
-        <form onSubmit={handleCreate} className="space-y-4 text-xs font-sans">
+        <form onSubmit={handleSavePolicy} className="space-y-4 text-xs font-sans">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Route Policy Name *</label>
               <Input
                 type="text"
-                placeholder="e.g. Nepal Direct Premium Route"
+                placeholder="e.g. Bangladesh Grameenphone Direct"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className="w-full text-xs"
@@ -535,10 +722,11 @@ export default function RoutingPage() {
               <label className="block text-slate-600 font-semibold mb-1">Rule Code (Unique)</label>
               <Input
                 type="text"
-                placeholder="e.g. RR-NP-PREM (Auto-generated if blank)"
+                placeholder="e.g. RR-BD-GP (Auto-generated if blank)"
                 value={formData.ruleCode}
+                disabled={Boolean(editingRule)}
                 onChange={(e) => setFormData({ ...formData, ruleCode: e.target.value })}
-                className="w-full text-xs font-mono uppercase"
+                className="w-full text-xs font-mono uppercase disabled:bg-slate-100"
               />
             </div>
           </div>
@@ -546,18 +734,15 @@ export default function RoutingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Routing Policy Strategy</label>
-              <Select
-                value={formData.policyType}
-                onValueChange={(v) => setFormData({ ...formData, policyType: v })}
-              >
+              <Select value={formData.policyType} onValueChange={handlePolicyTypeChange}>
                 <SelectTrigger className="w-full text-xs font-mono">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="PREFIX_BASED">Prefix-Based (E.164 Prefix)</SelectItem>
                   <SelectItem value="COUNTRY_BASED">Country-Based (ISO Code)</SelectItem>
-                  <SelectItem value="CUSTOMER_SPECIFIC">Customer-Specific Account Route</SelectItem>
                   <SelectItem value="OPERATOR_BASED">Operator-Based (MCC-MNC)</SelectItem>
+                  <SelectItem value="CUSTOMER_SPECIFIC">Customer-Specific Account Route</SelectItem>
                   <SelectItem value="PRIORITY_BASED">Priority Carrier Selection</SelectItem>
                   <SelectItem value="CATCH_ALL">Catch-All Default Route</SelectItem>
                 </SelectContent>
@@ -632,11 +817,11 @@ export default function RoutingPage() {
             )}
 
             <div>
-              <label className="block text-slate-600 font-semibold mb-1">Priority Order (1 = Highest)</label>
+              <label className="block text-slate-600 font-semibold mb-1">Policy Priority Order (1 = Highest)</label>
               <Input
                 type="number"
                 min="1"
-                max="99"
+                max="999"
                 value={formData.priority}
                 onChange={(e) => setFormData({ ...formData, priority: Number(e.target.value) })}
                 className="w-full text-xs font-mono"
@@ -644,61 +829,130 @@ export default function RoutingPage() {
             </div>
           </div>
 
-          {/* Match Criteria */}
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2">
-            <span className="text-[11px] font-bold text-slate-700 uppercase font-mono block">
-              Match Condition Rule
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div>
-                <label className="block text-[11px] text-slate-500 mb-0.5">Condition Type</label>
-                <Select
-                  value={formData.conditionType}
-                  onValueChange={(v) => setFormData({ ...formData, conditionType: v })}
-                >
-                  <SelectTrigger className="h-8 text-xs font-mono">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="PREFIX">Calling Prefix</SelectItem>
-                    <SelectItem value="COUNTRY">Country ISO2 (e.g. NP)</SelectItem>
-                    <SelectItem value="CUSTOMER_ID">Customer Account</SelectItem>
-                    <SelectItem value="MCC">Mobile Country Code (MCC)</SelectItem>
-                    <SelectItem value="MNC">Mobile Network Code (MNC)</SelectItem>
-                    <SelectItem value="SENDER_ID">Sender ID</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] text-slate-500 mb-0.5">Operator</label>
-                <Select
-                  value={formData.conditionOperator}
-                  onValueChange={(v) => setFormData({ ...formData, conditionOperator: v })}
-                >
-                  <SelectTrigger className="h-8 text-xs font-mono">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="STARTS_WITH">Starts With</SelectItem>
-                    <SelectItem value="EQUALS">Exact Equals</SelectItem>
-                    <SelectItem value="CONTAINS">Contains</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] text-slate-500 mb-0.5">Condition Value</label>
-                <Input
-                  type="text"
-                  placeholder="e.g. 977, NP, or CUST-xxx"
-                  value={formData.conditionValue}
-                  onChange={(e) => setFormData({ ...formData, conditionValue: e.target.value })}
-                  className="h-8 text-xs font-mono"
-                />
+          {/* Conditional Strategy-Specific Configuration */}
+          {formData.policyType === "OPERATOR_BASED" ? (
+            <OperatorMccMncRules
+              rows={operatorRows}
+              onChange={(nextRows) => {
+                setOperatorRows(nextRows);
+                if (Object.keys(operatorRowErrors).length > 0) {
+                  setOperatorRowErrors(validateOperatorRules(nextRows).rowErrors);
+                }
+              }}
+              rowErrors={operatorRowErrors}
+            />
+          ) : formData.policyType === "PREFIX_BASED" ? (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2">
+              <span className="text-[11px] font-bold text-slate-700 uppercase font-mono block">
+                Calling Prefix Configuration
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-0.5">Match Operator</label>
+                  <Select
+                    value={formData.conditionOperator}
+                    onValueChange={(v) => setFormData({ ...formData, conditionOperator: v })}
+                  >
+                    <SelectTrigger className="h-8 text-xs font-mono">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="STARTS_WITH">Starts With</SelectItem>
+                      <SelectItem value="EQUALS">Exact Equals</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-0.5">Calling Prefix *</label>
+                  <Input
+                    type="text"
+                    placeholder="e.g. 880 or 977"
+                    value={formData.conditionValue}
+                    onChange={(e) => setFormData({ ...formData, conditionValue: e.target.value })}
+                    className="h-8 text-xs font-mono"
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          ) : formData.policyType === "COUNTRY_BASED" ? (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2">
+              <span className="text-[11px] font-bold text-slate-700 uppercase font-mono block">
+                Country-Based Configuration
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-0.5">Country ISO2 Code *</label>
+                  <Input
+                    type="text"
+                    placeholder="e.g. BD, NP, IN"
+                    value={formData.conditionValue}
+                    onChange={(e) => setFormData({ ...formData, conditionValue: e.target.value.toUpperCase() })}
+                    className="h-8 text-xs font-mono uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-0.5">Quick Select Country</label>
+                  <Select
+                    value={
+                      COMMON_COUNTRIES.some((c) => c.code === formData.conditionValue.toUpperCase())
+                        ? formData.conditionValue.toUpperCase()
+                        : "CUSTOM"
+                    }
+                    onValueChange={(v) => {
+                      if (v !== "CUSTOM") setFormData({ ...formData, conditionType: "COUNTRY", conditionValue: v });
+                    }}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Choose country..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="CUSTOM">Custom ISO Code</SelectItem>
+                      {COMMON_COUNTRIES.map((c) => (
+                        <SelectItem key={c.code} value={c.code}>
+                          {c.name} ({c.code})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          ) : formData.policyType === "CUSTOMER_SPECIFIC" ? (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2">
+              <span className="text-[11px] font-bold text-slate-700 uppercase font-mono block">
+                Customer Account Binding
+              </span>
+              <div>
+                <label className="block text-[11px] text-slate-500 mb-0.5">Customer Account *</label>
+                <Select
+                  value={formData.conditionValue}
+                  onValueChange={(v) =>
+                    setFormData({ ...formData, conditionType: "CUSTOMER_ID", conditionOperator: "EQUALS", conditionValue: v })
+                  }
+                >
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Select customer..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {customers.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.companyName || c.customerCode || c.id}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          ) : (
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-md flex items-center gap-2 text-[11px] text-slate-600">
+              <Info className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>
+                {formData.policyType === "CATCH_ALL"
+                  ? "Catch-All Default Route matches any traffic that did not match higher-priority specific policies."
+                  : "Priority Carrier Selection evaluates this policy solely by its priority order."}
+              </span>
+            </div>
+          )}
 
           {/* Financial Rate Deck & TPS */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 font-mono">
@@ -750,11 +1004,25 @@ export default function RoutingPage() {
           </div>
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-            <Button type="button" onClick={() => setIsAddModalOpen(false)} variant="ghost" size="sm">
+            <Button
+              type="button"
+              onClick={() => {
+                setIsPolicyModalOpen(false);
+                setEditingRule(null);
+              }}
+              variant="ghost"
+              size="sm"
+            >
               Cancel
             </Button>
             <Button type="submit" size="sm" disabled={isSubmitting}>
-              {isSubmitting ? "Creating Route..." : "Confirm Wholesale Route"}
+              {isSubmitting
+                ? editingRule
+                  ? "Updating Route..."
+                  : "Creating Route..."
+                : editingRule
+                ? "Save Route Changes"
+                : "Confirm Wholesale Route"}
             </Button>
           </div>
         </form>
@@ -765,8 +1033,8 @@ export default function RoutingPage() {
         isOpen={isSimulateModalOpen}
         onClose={() => setIsSimulateModalOpen(false)}
         title="SMS Switching & Route Simulator"
-        subtitle="Simulate dynamic carrier selection, destination MCC/MNC lookup, and failover sequence without sending an SMS"
-        maxWidth="lg"
+        subtitle="Simulate carrier selection with optional manual MCC/MNC network metadata without sending an SMS"
+        maxWidth="xl"
       >
         <div className="space-y-4 text-xs font-sans">
           <form onSubmit={handleSimulate} className="space-y-3 p-3 bg-slate-50 border border-slate-200 rounded-md">
@@ -775,7 +1043,7 @@ export default function RoutingPage() {
                 <label className="block text-slate-600 font-semibold mb-1 text-[11px]">Destination MSISDN (E.164) *</label>
                 <Input
                   type="text"
-                  placeholder="+9779841234567 or 9779801234567"
+                  placeholder="+8801712345678 or +9779841234567"
                   value={simPhone}
                   onChange={(e) => setSimPhone(e.target.value)}
                   className="font-mono text-xs"
@@ -801,9 +1069,65 @@ export default function RoutingPage() {
               </div>
             </div>
 
+            {/* Manual Simulation MCC/MNC Metadata */}
+            <div className="p-2.5 bg-white border border-slate-200 rounded space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono font-bold text-slate-700 uppercase">
+                  Simulation Network Metadata (Optional MCC / MNC)
+                </span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                  SIMULATION METADATA ONLY
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label className="block text-[10px] text-slate-500 mb-0.5">Destination MCC</label>
+                  <Input
+                    type="text"
+                    maxLength={3}
+                    placeholder="470"
+                    value={simMcc}
+                    onChange={(e) => setSimMcc(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+                    className="h-8 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-500 mb-0.5">Destination MNC</label>
+                  <Input
+                    type="text"
+                    maxLength={3}
+                    placeholder="01"
+                    value={simMnc}
+                    onChange={(e) => setSimMnc(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+                    className="h-8 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-500 mb-0.5">Country (Optional)</label>
+                  <Input
+                    type="text"
+                    placeholder="BD or Bangladesh"
+                    value={simCountry}
+                    onChange={(e) => setSimCountry(e.target.value)}
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-500 mb-0.5">Operator (Optional)</label>
+                  <Input
+                    type="text"
+                    placeholder="Grameenphone"
+                    value={simOperatorName}
+                    onChange={(e) => setSimOperatorName(e.target.value)}
+                    className="h-8 text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
             <div className="flex items-center justify-between pt-1">
               <span className="text-[10px] text-slate-400 font-mono">
-                Tests ITU-T normalization, prefix resolution, rule matching, and failover tree
+                Evaluates live backend routing engine without storing simulated metadata as live HLR data
               </span>
               <Button type="submit" size="sm" disabled={isSimulating}>
                 {isSimulating ? (
@@ -823,32 +1147,46 @@ export default function RoutingPage() {
 
           {/* Simulation Output */}
           {simResult && (() => {
-            const res = (simResult as any);
-            const destinationStr = res.destinationResolution?.e164 || res.destination || simPhone;
+            const res = simResult as any;
+            const destinationStr = res.destinationResolution?.e164 || simPhone;
             const countryStr = res.destinationResolution?.countryName
               ? `${res.destinationResolution.countryName} (+${res.destinationResolution.callingCode})`
-              : res.resolvedCountry?.name
-              ? `${res.resolvedCountry.name} (+${res.resolvedCountry.callingCode})`
-              : "Nepal (+977)";
-            const networkStr = res.destinationResolution?.operatorName
-              ? `${res.destinationResolution.operatorName} (MCC ${res.destinationResolution.mcc} MNC ${res.destinationResolution.mnc})`
-              : res.resolvedNetwork?.operatorName
-              ? `${res.resolvedNetwork.operatorName} (MCC ${res.resolvedNetwork.mcc} MNC ${res.resolvedNetwork.mnc})`
-              : "Nepal Telecom (NTC) (MCC 429 MNC 01)";
-            const matchedRuleObj = res.selectedRule || res.matchedRule;
-            const baseCostNum = Number(res.financials?.supplierCost ?? res.financials?.baseCost ?? 0.0092);
-            const sellRateNum = Number(res.financials?.customerSellingRate ?? res.financials?.sellingRate ?? 0.0145);
-            const marginNum = Number(res.financials?.grossMargin ?? res.financials?.margin ?? (sellRateNum - baseCostNum));
-            const failoverList = res.failoverSequence || res.failoverChain || [];
-            const evalTrace = res.decisionLog || res.evaluationPath || [];
+              : "Unknown";
+            const matchedRuleObj = res.selectedRule;
+            const matchedCondObj = res.matchedCondition;
+            const baseCostNum = Number(res.financials?.supplierCost ?? 0);
+            const sellRateNum = Number(res.financials?.customerSellingRate ?? 0);
+            const marginNum = Number(res.financials?.grossMargin ?? sellRateNum - baseCostNum);
+            const nonMatching = res.nonMatchingReasons || [];
 
             return (
               <div className="space-y-3 border-t border-slate-200 pt-3">
-                {/* Destination Identification */}
+                {/* Summary Banner */}
+                <div
+                  className={`p-2.5 rounded border flex items-center justify-between text-xs font-mono ${
+                    res.simulationStatus === "SUCCESS"
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                      : "bg-rose-50 border-rose-200 text-rose-900"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {res.simulationStatus === "SUCCESS" ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                    )}
+                    <span>{res.matchReason}</span>
+                  </div>
+                  <span className="px-1.5 py-0.5 rounded bg-white/80 text-[10px] font-bold border">
+                    Source: {res.metadataSource || "NONE"}
+                  </span>
+                </div>
+
+                {/* Destination & Carrier Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Card className="p-3 space-y-1.5 bg-blue-50/50 border-blue-200">
                     <span className="text-[10px] uppercase font-bold text-blue-700 font-mono block">
-                      1. Destination Resolution
+                      1. Destination & Network Metadata
                     </span>
                     <div className="space-y-1 font-mono text-slate-800">
                       <div className="flex justify-between">
@@ -860,13 +1198,20 @@ export default function RoutingPage() {
                         <strong>{countryStr}</strong>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Network Operator:</span>
-                        <strong className="text-blue-700">{networkStr}</strong>
+                        <span className="text-slate-500">Metadata Status:</span>
+                        <strong>{res.metadataStatus || "PREFIX_ESTIMATE"}</strong>
                       </div>
+                      {matchedCondObj && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Matched MCC/MNC:</span>
+                          <strong className="text-blue-700">
+                            {matchedCondObj.mcc}/{matchedCondObj.mnc || "*"} ({matchedCondObj.matchMode})
+                          </strong>
+                        </div>
+                      )}
                     </div>
                   </Card>
 
-                  {/* Primary Supplier & Margin */}
                   <Card className="p-3 space-y-1.5 bg-emerald-50/50 border-emerald-200">
                     <span className="text-[10px] uppercase font-bold text-emerald-700 font-mono block">
                       2. Carrier & Financial Deck
@@ -875,74 +1220,51 @@ export default function RoutingPage() {
                       <div className="flex justify-between">
                         <span className="text-slate-500">Selected Carrier:</span>
                         <strong className="text-emerald-700">
-                          {res.selectedSupplier?.name || "EJOIN EIMS Gateway"}
+                          {res.selectedSupplier?.name || "None Selected"}
                         </strong>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Carrier Protocol:</span>
-                        <strong>{res.selectedSupplier?.protocol || "HTTP"}</strong>
+                        <span className="text-slate-500">Selected Policy:</span>
+                        <strong>
+                          {matchedRuleObj ? `${matchedRuleObj.name} (P${matchedRuleObj.priority})` : "None"}
+                        </strong>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Cost &bull; Selling &bull; Margin:</span>
+                        <span className="text-slate-500">Cost &bull; Sell &bull; Margin:</span>
                         <strong className="text-emerald-700">
                           ${baseCostNum.toFixed(4)} &bull; ${sellRateNum.toFixed(4)} &bull; +${marginNum.toFixed(4)}
                         </strong>
                       </div>
+                      {matchedCondObj && (
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Condition Priority:</span>
+                          <strong>#{matchedCondObj.priority}</strong>
+                        </div>
+                      )}
                     </div>
                   </Card>
                 </div>
 
-                {/* Matched Policy */}
-                <div className="p-2.5 bg-slate-50 border border-slate-200 rounded font-mono text-[11px] flex items-center justify-between">
-                  <div>
-                    <span className="text-slate-500 block">Matched Wholesale Policy:</span>
-                    <strong className="text-slate-900 text-xs">
-                      {matchedRuleObj?.name || "Nepal Direct Premium Route"} ({matchedRuleObj?.ruleCode || "RR-NP-PREM"})
-                    </strong>
-                  </div>
-                  <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold text-[10px]">
-                    Priority {matchedRuleObj?.priority || 1}
-                  </span>
-                </div>
-
-                {/* Multi-Carrier Failover Standby Chain */}
-                {failoverList.length > 0 && (
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-bold uppercase font-mono text-slate-600 block">
-                      Multi-Carrier Failover Standby Chain:
-                    </span>
-                    <div className="space-y-1">
-                      {failoverList.map((fc: any, idx: number) => (
-                        <div
-                          key={fc.supplierId || idx}
-                          className="flex items-center justify-between p-2 bg-white border border-slate-200 rounded text-xs font-mono"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded bg-slate-100 font-bold text-[10px]">
-                              Tier {idx + 1}
-                            </span>
-                            <span className="font-semibold text-slate-800">{fc.supplierName || fc.name}</span>
-                          </div>
-                          <div className="flex items-center gap-3 text-slate-600">
-                            <span>Weight: {fc.weight}%</span>
-                            <span className="font-bold text-slate-900">${Number(fc.cost || 0).toFixed(4)}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                {/* Fallback Notice */}
+                {res.fallbackUsed && res.fallbackReason && (
+                  <div className="p-2 bg-amber-50 border border-amber-200 rounded font-mono text-[11px] text-amber-800">
+                    <strong>Fallback Route Used:</strong> {res.fallbackReason}
                   </div>
                 )}
 
-                {/* Decision Trace Steps */}
-                {evalTrace.length > 0 && (
-                  <div className="p-2.5 bg-slate-900 text-slate-300 rounded font-mono text-[10px] space-y-1 max-h-32 overflow-y-auto">
+                {/* Non-matching reasons diagnostic */}
+                {nonMatching.length > 0 && (
+                  <div className="p-2.5 bg-slate-900 text-slate-300 rounded font-mono text-[10px] space-y-1 max-h-36 overflow-y-auto">
                     <span className="text-slate-400 font-bold block uppercase tracking-wider text-[9px]">
-                      Switching Decision Trace Log:
+                      Why Other Policies Did Not Match ({nonMatching.length}):
                     </span>
-                    {evalTrace.map((step: string, idx: number) => (
-                      <div key={idx} className="flex items-start gap-1">
+                    {nonMatching.map((nm: any) => (
+                      <div key={nm.ruleId} className="flex items-start gap-1.5">
                         <span className="text-slate-500">&bull;</span>
-                        <span>{step}</span>
+                        <span>
+                          <strong className="text-slate-100">{nm.ruleCode}</strong> ({nm.policyType}, P{nm.priority}):{" "}
+                          {nm.reason}
+                        </span>
                       </div>
                     ))}
                   </div>

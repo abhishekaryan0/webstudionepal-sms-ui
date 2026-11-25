@@ -2574,10 +2574,19 @@ export const monitoringApi = {
 
 export interface RoutingConditionRecord {
   id: string;
-  conditionType: "PREFIX" | "COUNTRY" | "CUSTOMER_ID" | "MCC" | "MNC" | "SENDER_ID" | "CATEGORY";
-  operator: "EQUALS" | "STARTS_WITH" | "CONTAINS" | "IN_LIST";
+  conditionType: "PREFIX" | "COUNTRY" | "CUSTOMER_ID" | "MCC" | "MNC" | "OPERATOR_MCC_MNC" | "SENDER_ID" | "CATEGORY" | string;
+  operator: "EQUALS" | "STARTS_WITH" | "CONTAINS" | "IN_LIST" | string;
   value: string;
-  logicGate: "AND" | "OR";
+  logicGate: "AND" | "OR" | string;
+  mcc?: string | null;
+  mnc?: string | null;
+  matchMode?: "EXACT_MCC_MNC" | "MCC_ONLY" | string | null;
+  operatorName?: string | null;
+  country?: string | null;
+  priority?: number;
+  isActive?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface RoutingRuleRecord {
@@ -2585,7 +2594,7 @@ export interface RoutingRuleRecord {
   ruleCode: string;
   name: string;
   description?: string | null;
-  policyType: "PRIORITY" | "LCR" | "WEIGHTED" | "FAILOVER_ONLY";
+  policyType: "COUNTRY_BASED" | "PREFIX_BASED" | "CUSTOMER_SPECIFIC" | "OPERATOR_BASED" | "SENDER_ID_BASED" | "CATEGORY_BASED" | "PRIORITY_BASED" | "CATCH_ALL" | string;
   targetSupplierId?: string | null;
   targetSupplier?: {
     id: string;
@@ -2606,7 +2615,7 @@ export interface RoutingRuleRecord {
   grossMargin: number;
   currency: string;
   tpsCeiling: number;
-  status: "ACTIVE" | "INACTIVE" | "SUSPENDED";
+  status: "ACTIVE" | "DISABLED" | "INACTIVE" | "SUSPENDED";
   effectiveFrom?: string | null;
   effectiveTo?: string | null;
   conditions: RoutingConditionRecord[];
@@ -2616,9 +2625,14 @@ export interface RoutingRuleRecord {
 
 export interface RouteSimulateRequest {
   destination: string;
+  destinationNumber?: string;
   customerId?: string;
   senderId?: string;
   messageCategory?: string;
+  mcc?: string;
+  mnc?: string;
+  country?: string;
+  operatorName?: string;
 }
 
 export interface RouteSimulateResponse {
@@ -2821,9 +2835,16 @@ export const routingApi = {
     tpsCeiling?: number;
     conditions?: Array<{
       conditionType: string;
-      operator: string;
-      value: string;
+      operator?: string;
+      value?: string;
       logicGate?: string;
+      mcc?: string | null;
+      mnc?: string | null;
+      matchMode?: string | null;
+      operatorName?: string | null;
+      country?: string | null;
+      priority?: number;
+      isActive?: boolean;
     }>;
   }): Promise<ApiResponse<RoutingRuleRecord>> {
     return apiClient<RoutingRuleRecord>("/routing/rules", {
@@ -2832,7 +2853,7 @@ export const routingApi = {
     });
   },
 
-  async update(id: string, data: Partial<RoutingRuleRecord>): Promise<ApiResponse<RoutingRuleRecord>> {
+  async update(id: string, data: Record<string, any>): Promise<ApiResponse<RoutingRuleRecord>> {
     return apiClient<RoutingRuleRecord>(`/routing/rules/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
@@ -2843,7 +2864,7 @@ export const routingApi = {
     return apiClient<{ deleted: boolean }>(`/routing/rules/${id}`, { method: "DELETE" });
   },
 
-  async toggleStatus(id: string, status: "ACTIVE" | "INACTIVE" | "SUSPENDED"): Promise<ApiResponse<RoutingRuleRecord>> {
+  async toggleStatus(id: string, status: "ACTIVE" | "DISABLED" | "INACTIVE" | "SUSPENDED"): Promise<ApiResponse<RoutingRuleRecord>> {
     return apiClient<RoutingRuleRecord>(`/routing/rules/${id}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
