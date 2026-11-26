@@ -17,6 +17,9 @@ import {
 } from "lucide-react";
 import {
   routingApi,
+  operatorMasterApi,
+  OperatorMasterCountry,
+  OperatorMasterNetwork,
   suppliersApi,
   routeGroupsApi,
   customersApi,
@@ -36,8 +39,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   OperatorMccMncRules,
   OperatorRuleRow,
-  COMMON_COUNTRIES,
-  createEmptyOperatorRow,
+  isoToFlag,
   validateOperatorRules,
 } from "@/components/switching/operator-mcc-mnc-rules";
 
@@ -76,7 +78,8 @@ export default function RoutingPage() {
   // Form State
   const [targetType, setTargetType] = useState<"SUPPLIER" | "ROUTE_GROUP">("SUPPLIER");
   const [formData, setFormData] = useState(DEFAULT_FORM_DATA);
-  const [operatorRows, setOperatorRows] = useState<OperatorRuleRow[]>([createEmptyOperatorRow(1)]);
+  const [selectedOperatorCountryId, setSelectedOperatorCountryId] = useState<string>("");
+  const [operatorRows, setOperatorRows] = useState<OperatorRuleRow[]>([]);
   const [operatorRowErrors, setOperatorRowErrors] = useState<Record<string, string>>({});
 
   // Simulator State
@@ -87,6 +90,10 @@ export default function RoutingPage() {
   const [simMnc, setSimMnc] = useState("");
   const [simCountry, setSimCountry] = useState("");
   const [simOperatorName, setSimOperatorName] = useState("");
+  const [masterCountries, setMasterCountries] = useState<OperatorMasterCountry[]>([]);
+  const [simCountryId, setSimCountryId] = useState<string>("NONE");
+  const [simOperators, setSimOperators] = useState<OperatorMasterNetwork[]>([]);
+  const [simOperatorId, setSimOperatorId] = useState<string>("NONE");
   const [isSimulating, setIsSimulating] = useState(false);
   const [simResult, setSimResult] = useState<RouteSimulateResponse | null>(null);
 
@@ -126,6 +133,14 @@ export default function RoutingPage() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if ((isSimulateModalOpen || isPolicyModalOpen) && masterCountries.length === 0) {
+      operatorMasterApi.listCountries().then((res) => {
+        if (res.success && res.data) setMasterCountries(res.data);
+      }).catch(() => {});
+    }
+  }, [isSimulateModalOpen, isPolicyModalOpen, masterCountries.length]);
+
   // Set default target supplier when suppliers load
   useEffect(() => {
     if (!editingRule) {
@@ -146,7 +161,8 @@ export default function RoutingPage() {
       targetSupplierId: suppliers[0]?.id || "",
       targetRouteGroupId: routeGroups[0]?.id || "",
     });
-    setOperatorRows([createEmptyOperatorRow(1)]);
+    setSelectedOperatorCountryId("");
+    setOperatorRows([]);
     setOperatorRowErrors({});
     setIsPolicyModalOpen(true);
   };
@@ -174,21 +190,26 @@ export default function RoutingPage() {
     });
 
     if (rule.policyType === "OPERATOR_BASED" && rule.conditions?.length > 0) {
+      const firstOp = rule.conditions[0]!;
+      setSelectedOperatorCountryId(firstOp.mobileCountryId || (firstOp.mobileNetworkId ? "SHARED" : ""));
       setOperatorRows(
         rule.conditions.map((c, idx) => ({
           localId: c.id || `op-edit-${idx}`,
           id: c.id,
-          mcc: c.mcc || "",
-          mnc: c.mnc || "",
-          operatorName: c.operatorName || "",
-          country: c.country || "",
+          mobileNetworkId: c.mobileNetworkId || "",
+          mobileCountryId: c.mobileCountryId || null,
+          countryName: c.country || "Selected Country",
+          mcc: c.mccSnapshot || c.mcc || "",
+          mnc: c.mncSnapshot || c.mnc || "",
+          operatorName: c.operatorNameSnapshot || c.operatorName || "",
           matchMode: (c.matchMode === "MCC_ONLY" ? "MCC_ONLY" : "EXACT_MCC_MNC") as "EXACT_MCC_MNC" | "MCC_ONLY",
           priority: c.priority ?? idx + 1,
           isActive: c.isActive !== false,
         }))
       );
     } else {
-      setOperatorRows([createEmptyOperatorRow(1)]);
+      setSelectedOperatorCountryId("");
+      setOperatorRows([]);
     }
     setOperatorRowErrors({});
     setIsPolicyModalOpen(true);
@@ -266,16 +287,12 @@ export default function RoutingPage() {
       }
       conditionsPayload = operatorRows.map((row) => ({
         conditionType: "OPERATOR_MCC_MNC",
-        operator: "EQUALS",
-        mcc: row.mcc.trim(),
-        mnc: row.matchMode === "EXACT_MCC_MNC" ? row.mnc.trim() : null,
+        mobileNetworkId: row.mobileNetworkId || undefined,
+        mobileCountryId: row.mobileCountryId,
+        ...(row.mobileNetworkId ? {} : { mcc: row.mcc.trim(), mnc: row.matchMode === "EXACT_MCC_MNC" ? row.mnc.trim() : null }),
         matchMode: row.matchMode,
-        operatorName: row.operatorName.trim() || null,
-        country: row.country.trim() || null,
         priority: Number(row.priority) || 1,
-        isActive: row.isActive,
-        value: row.matchMode === "EXACT_MCC_MNC" ? `${row.mcc.trim()}-${row.mnc.trim()}` : `${row.mcc.trim()}-*`,
-        logicGate: "OR",
+        isEnabled: row.isActive,
       }));
     } else if (formData.policyType === "CATCH_ALL" || formData.policyType === "PRIORITY_BASED") {
       conditionsPayload = [];
@@ -446,6 +463,12 @@ export default function RoutingPage() {
           >
             <Play className="w-3.5 h-3.5 text-blue-600 fill-blue-600" />
             <span>Test Route / Simulator</span>
+          </Button>
+
+          <Button asChild variant="outline" size="sm">
+            <Link href="/operator-master">
+              <span>Operator Master DB</span>
+            </Link>
           </Button>
 
           <Button asChild variant="outline" size="sm">
@@ -832,6 +855,8 @@ export default function RoutingPage() {
           {/* Conditional Strategy-Specific Configuration */}
           {formData.policyType === "OPERATOR_BASED" ? (
             <OperatorMccMncRules
+              selectedCountryId={selectedOperatorCountryId}
+              onCountryChange={setSelectedOperatorCountryId}
               rows={operatorRows}
               onChange={(nextRows) => {
                 setOperatorRows(nextRows);
@@ -894,7 +919,7 @@ export default function RoutingPage() {
                   <label className="block text-[11px] text-slate-500 mb-0.5">Quick Select Country</label>
                   <Select
                     value={
-                      COMMON_COUNTRIES.some((c) => c.code === formData.conditionValue.toUpperCase())
+                      masterCountries.some((c) => c.iso2 === formData.conditionValue.toUpperCase())
                         ? formData.conditionValue.toUpperCase()
                         : "CUSTOM"
                     }
@@ -907,9 +932,9 @@ export default function RoutingPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="CUSTOM">Custom ISO Code</SelectItem>
-                      {COMMON_COUNTRIES.map((c) => (
-                        <SelectItem key={c.code} value={c.code}>
-                          {c.name} ({c.code})
+                      {masterCountries.map((c) => (
+                        <SelectItem key={c.iso2} value={c.iso2}>
+                          {isoToFlag(c.iso2)} {c.countryName} ({c.iso2})
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1073,11 +1098,74 @@ export default function RoutingPage() {
             <div className="p-2.5 bg-white border border-slate-200 rounded space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-mono font-bold text-slate-700 uppercase">
-                  Simulation Network Metadata (Optional MCC / MNC)
+                  Simulation Network Metadata (Country-First Operator or Manual MCC / MNC)
                 </span>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
                   SIMULATION METADATA ONLY
                 </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] text-slate-500 mb-0.5">Select Country (Master DB)</label>
+                  <Select
+                    value={simCountryId}
+                    onValueChange={async (val) => {
+                      setSimCountryId(val);
+                      setSimOperatorId("NONE");
+                      if (val === "NONE") {
+                        setSimOperators([]);
+                        return;
+                      }
+                      const cObj = masterCountries.find((c) => c.id === val);
+                      setSimCountry(cObj ? cObj.iso2 : "");
+                      try {
+                        const opRes = await operatorMasterApi.getCountryOperators(val, { limit: 200 });
+                        if (opRes.success && opRes.data) setSimOperators(opRes.data.operators || []);
+                      } catch {}
+                    }}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Choose country..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">Manual / No Country</SelectItem>
+                      {masterCountries.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {isoToFlag(c.iso2)} {c.countryName} ({c.iso2}) &bull; MCC {c.mcc}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="SHARED">🌐 Shared International (MCC 901)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-500 mb-0.5">Select Operator (Populates MCC/MNC)</label>
+                  <Select
+                    value={simOperatorId}
+                    disabled={simCountryId === "NONE" || simOperators.length === 0}
+                    onValueChange={(val) => {
+                      setSimOperatorId(val);
+                      const op = simOperators.find((o) => o.id === val);
+                      if (op) {
+                        setSimMcc(op.mcc);
+                        setSimMnc(op.mnc);
+                        setSimOperatorName(op.operatorName);
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Choose operator..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">None selected</SelectItem>
+                      {simOperators.map((op) => (
+                        <SelectItem key={op.id} value={op.id}>
+                          {op.operatorName} ({op.mcc}/{op.mnc})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div>

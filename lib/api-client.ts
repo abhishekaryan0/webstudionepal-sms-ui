@@ -29,6 +29,11 @@ export interface AdminUserRecord {
   phone?: string | null;
   lastLoginAt?: string | null;
   createdAt: string;
+  mobileNetworkId?: string | null;
+  mobileCountryId?: string | null;
+  mccSnapshot?: string | null;
+  mncSnapshot?: string | null;
+  operatorNameSnapshot?: string | null;
   updatedAt?: string;
 }
 
@@ -2585,6 +2590,11 @@ export interface RoutingConditionRecord {
   country?: string | null;
   priority?: number;
   isActive?: boolean;
+  mobileNetworkId?: string | null;
+  mobileCountryId?: string | null;
+  mccSnapshot?: string | null;
+  mncSnapshot?: string | null;
+  operatorNameSnapshot?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -2844,7 +2854,10 @@ export const routingApi = {
       operatorName?: string | null;
       country?: string | null;
       priority?: number;
+      mobileNetworkId?: string | null;
+      mobileCountryId?: string | null;
       isActive?: boolean;
+      isEnabled?: boolean;
     }>;
   }): Promise<ApiResponse<RoutingRuleRecord>> {
     return apiClient<RoutingRuleRecord>("/routing/rules", {
@@ -3052,5 +3065,185 @@ export const trafficApi = {
 
   async getMessageDetails(id: string): Promise<ApiResponse<TrafficDetailRecord>> {
     return apiClient<TrafficDetailRecord>(`/traffic/messages/${id}`, { method: "GET" });
+  },
+};
+
+
+// ---------------------------------------------------------------------------
+// OPERATOR MASTER DATABASE (ITU-T E.212) API
+// ---------------------------------------------------------------------------
+
+export interface OperatorMasterCountry {
+  id: string;
+  countryName: string;
+  iso2: string;
+  iso3: string;
+  callingCode: string;
+  mcc: string;
+  mccs: string[];
+  active: boolean;
+  isShared: boolean;
+  activeOperatorCount: number;
+  totalOperatorCount: number;
+}
+
+export interface OperatorMasterNetwork {
+  id: string;
+  mobileCountryId: string | null;
+  operatorName: string;
+  networkName?: string | null;
+  brandName?: string | null;
+  mcc: string;
+  mnc: string;
+  networkType: string;
+  assignmentStatus: string;
+  status: string;
+  isActive: boolean;
+  sourceName: string;
+  sourceReference?: string | null;
+  sourcePublicationDate?: string | null;
+  lastVerifiedAt?: string | null;
+  country?: {
+    id: string;
+    countryName: string;
+    iso2: string;
+    iso3: string;
+    callingCode: string;
+  } | null;
+}
+
+export interface OperatorMasterSyncLog {
+  id: string;
+  sourceName: string;
+  sourceReference?: string | null;
+  sourceVersion?: string | null;
+  status: string;
+  totalProcessed: number;
+  addedCount: number;
+  updatedCount: number;
+  reclaimedCount: number;
+  unchangedCount: number;
+  errorCount: number;
+  performedBy?: string | null;
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export interface OperatorMasterSyncStatus {
+  lastSuccessfulSyncAt: string | null;
+  lastSourceName: string;
+  lastSourceVersion: string | null;
+  stats: {
+    countryCount: number;
+    totalOperators: number;
+    activeOperators: number;
+    reclaimedOrHistorical: number;
+    sharedOperators: number;
+  };
+  history: OperatorMasterSyncLog[];
+}
+
+export interface OperatorMasterImportPreview {
+  sourceName: string;
+  sourceReference?: string;
+  sourceVersion?: string;
+  sourcePublicationDate?: string;
+  countriesCount: number;
+  totalProcessed: number;
+  addedCount: number;
+  updatedCount: number;
+  reclaimedCount: number;
+  unchangedCount: number;
+  errorCount: number;
+  errors: Array<{ index: number; mcc?: string; mnc?: string; message: string }>;
+  changesPreview: Array<{
+    action: "ADD" | "UPDATE" | "RECLAIM";
+    mcc: string;
+    mnc: string;
+    operatorName: string;
+    assignmentStatus: string;
+  }>;
+}
+
+export const operatorMasterApi = {
+  async listCountries(search?: string): Promise<ApiResponse<OperatorMasterCountry[]>> {
+    const qs = search ? `?search=${encodeURIComponent(search)}` : "";
+    return apiClient<OperatorMasterCountry[]>(`/routing/operator-master/countries${qs}`, { method: "GET" });
+  },
+
+  async getCountryOperators(
+    countryId: string,
+    params?: { search?: string; mcc?: string; includeInactive?: boolean; page?: number; limit?: number }
+  ): Promise<
+    ApiResponse<{
+      country: OperatorMasterCountry;
+      availableMccs: string[];
+      operators: OperatorMasterNetwork[];
+      pagination: { page: number; limit: number; total: number; totalPages: number };
+    }>
+  > {
+    const sp = new URLSearchParams();
+    if (params?.search) sp.set("search", params.search);
+    if (params?.mcc) sp.set("mcc", params.mcc);
+    if (params?.includeInactive) sp.set("includeInactive", "true");
+    if (params?.page) sp.set("page", String(params.page));
+    if (params?.limit) sp.set("limit", String(params.limit));
+    const qs = sp.toString() ? `?${sp.toString()}` : "";
+    return apiClient(`/routing/operator-master/countries/${encodeURIComponent(countryId)}/operators${qs}`, {
+      method: "GET",
+    });
+  },
+
+  async searchOperators(params?: {
+    search?: string;
+    mcc?: string;
+    mnc?: string;
+    countryId?: string;
+    assignmentStatus?: string;
+    includeInactive?: boolean;
+    page?: number;
+    limit?: number;
+  }): Promise<
+    ApiResponse<{
+      items: OperatorMasterNetwork[];
+      pagination: { page: number; limit: number; total: number; totalPages: number };
+    }>
+  > {
+    const sp = new URLSearchParams();
+    if (params?.search) sp.set("search", params.search);
+    if (params?.mcc) sp.set("mcc", params.mcc);
+    if (params?.mnc) sp.set("mnc", params.mnc);
+    if (params?.countryId) sp.set("countryId", params.countryId);
+    if (params?.assignmentStatus) sp.set("assignmentStatus", params.assignmentStatus);
+    if (params?.includeInactive) sp.set("includeInactive", "true");
+    if (params?.page) sp.set("page", String(params.page));
+    if (params?.limit) sp.set("limit", String(params.limit));
+    const qs = sp.toString() ? `?${sp.toString()}` : "";
+    return apiClient(`/routing/operator-master/operators${qs}`, { method: "GET" });
+  },
+
+  async toggleOperatorStatus(id: string, isActive: boolean): Promise<ApiResponse<OperatorMasterNetwork>> {
+    return apiClient<OperatorMasterNetwork>(`/routing/operator-master/operators/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive }),
+    });
+  },
+
+  async getSyncStatus(): Promise<ApiResponse<OperatorMasterSyncStatus>> {
+    return apiClient<OperatorMasterSyncStatus>("/routing/operator-master/sync/status", { method: "GET" });
+  },
+
+  async previewImport(payload?: Record<string, any>): Promise<ApiResponse<OperatorMasterImportPreview>> {
+    return apiClient<OperatorMasterImportPreview>("/routing/operator-master/import/preview", {
+      method: "POST",
+      body: JSON.stringify(payload || {}),
+    });
+  },
+
+  async applyImport(payload?: Record<string, any>): Promise<ApiResponse<{ syncLog: OperatorMasterSyncLog; stats: any }>> {
+    return apiClient("/routing/operator-master/import/apply", {
+      method: "POST",
+      body: JSON.stringify(payload || {}),
+    });
   },
 };

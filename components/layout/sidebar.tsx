@@ -38,6 +38,7 @@ import {
   PanelLeftOpen,
   Hash,
   BookOpen,
+  Database,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 // Mock store replaced with live backend telemetry
@@ -145,6 +146,7 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
         { name: "Message Search", href: "/message-search", icon: Search },
         { name: "Message ID Mapping", href: "/message-mapping", icon: ArrowRightLeft },
         { name: "Routing Management", href: "/routing", icon: Share2 },
+        { name: "Operator Master DB", href: "/operator-master", icon: Database },
         { name: "Route Groups", href: "/route-groups", icon: Network },
         { name: "Failover Config", href: "/failover", icon: AlertTriangle },
       ],
