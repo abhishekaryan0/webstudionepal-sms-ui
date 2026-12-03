@@ -934,32 +934,6 @@ export const customersApi = {
   },
 
   /**
-   * PATCH /api/v1/customers/messages/:messageId/dlr-status
-   */
-  async updateMessageDlrStatus(
-    messageId: string,
-    data: {
-      status: "DELIVERED" | "UNDELIVERED" | "FAILED" | "EXPIRED";
-      supplierStatus?: string;
-      note?: string;
-    }
-  ): Promise<
-    ApiResponse<{
-      id: string;
-      messageId: string;
-      status: string;
-      dlrStatus: string;
-      supplierStatus: string;
-      dlrTimestamp: string;
-    }>
-  > {
-    return apiClient(`/customers/messages/${encodeURIComponent(messageId)}/dlr-status`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    });
-  },
-
-  /**
    * GET /api/v1/customers/dlr-callbacks
    */
   async listDlrCallbacks(): Promise<ApiResponse<ListDlrCallbacksResponse>> {

@@ -45,7 +45,6 @@ export default function DlrPage() {
   const [dlrRecords, setDlrRecords] = useState<GatewayMessageRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [stats, setStats] = useState({
@@ -99,27 +98,6 @@ export default function DlrPage() {
   const handleRefresh = () => {
     setIsRefreshing(true);
     fetchDlrRecords();
-  };
-
-  const handleUpdateDlrStatus = async (
-    messageId: string,
-    status: "DELIVERED" | "FAILED"
-  ) => {
-    try {
-      setUpdatingId(messageId);
-      await customersApi.updateMessageDlrStatus(messageId, {
-        status,
-        note: `Manually marked ${status} from DLR Management Center`,
-      });
-      toast.success(`Message ${messageId} marked as ${status}`);
-      await fetchDlrRecords();
-    } catch (err) {
-      const msg =
-        err instanceof ApiClientError ? err.message : "Failed to update DLR status";
-      toast.error(msg);
-    } finally {
-      setUpdatingId(null);
-    }
   };
 
   const deliveryRate =
@@ -271,7 +249,6 @@ export default function DlrPage() {
                   <TableHead className="py-2.5 px-3">Normalized DLR</TableHead>
                   <TableHead className="py-2.5 px-3">Customer Notification</TableHead>
                   <TableHead className="py-2.5 px-3">DLR Received Time</TableHead>
-                  <TableHead className="py-2.5 px-3 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-slate-100">
@@ -333,38 +310,6 @@ export default function DlrPage() {
                     {/* DLR Received Time */}
                     <TableCell className="py-2.5 px-3 text-slate-500 whitespace-nowrap">
                       {formatDateTime(d.dlrReceivedTime)}
-                    </TableCell>
-
-                    {/* Actions */}
-                    <TableCell className="py-2.5 px-3 text-right whitespace-nowrap">
-                      {d.normalizedStatus === "PENDING" ? (
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={updatingId === d.internalMessageId}
-                            onClick={() => handleUpdateDlrStatus(d.internalMessageId, "DELIVERED")}
-                            className="h-6 px-2 text-[10px] font-mono border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                          >
-                            {updatingId === d.internalMessageId ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
-                            ) : (
-                              "Mark Delivered"
-                            )}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={updatingId === d.internalMessageId}
-                            onClick={() => handleUpdateDlrStatus(d.internalMessageId, "FAILED")}
-                            className="h-6 px-2 text-[10px] font-mono border-rose-300 text-rose-700 hover:bg-rose-50"
-                          >
-                            Failed
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-slate-400 font-mono">Finalized</span>
-                      )}
                     </TableCell>
                   </TableRow>
                 ))}
