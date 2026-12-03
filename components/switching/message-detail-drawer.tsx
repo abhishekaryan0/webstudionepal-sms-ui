@@ -364,20 +364,36 @@ export function MessageDetailDrawer({ message: rawMessage, onClose }: MessageDet
                 <span className="text-slate-500 font-semibold mb-1 block">2. UPSTREAM SUPPLIER DISPATCH (HTTP/REST POST)</span>
                 <pre className="p-3 bg-slate-900 text-slate-200 rounded-md overflow-x-auto text-[10px] leading-relaxed">
 {JSON.stringify(
-  {
-    endpoint: "https://api.nepalsms.net/v2/sms/bulk",
-    method: "POST",
-    headers: {
-      Authorization: "Bearer np_live_sec_...",
-      "Content-Type": "application/json",
-      "X-Switching-Internal-ID": message.internalMessageId,
-    },
-    body: {
-      to: message.destinationNumber,
-      sender: message.senderId,
-      content: message.messageContent,
-    },
-  },
+  (message.supplierName || "").toLowerCase().includes("bulksmsbd")
+    ? {
+        endpoint: "https://isms.bulksmsbd.info/api/sendsms",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json",
+          "X-Switching-Internal-ID": message.internalMessageId,
+        },
+        body: {
+          api_key: "***",
+          type: /[^\u0000-\u007F]/.test(message.messageContent || "") ? "unicode" : "text",
+          phone: message.destinationNumber,
+          senderid: message.senderId,
+          message: message.messageContent,
+        },
+      }
+    : {
+        endpoint: `Upstream Carrier API (${message.supplierName || "Direct Carrier"})`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Switching-Internal-ID": message.internalMessageId,
+        },
+        body: {
+          to: message.destinationNumber,
+          sender: message.senderId,
+          content: message.messageContent,
+        },
+      },
   null,
   2
 )}
@@ -389,10 +405,13 @@ export function MessageDetailDrawer({ message: rawMessage, onClose }: MessageDet
                 <pre className="p-3 bg-slate-900 text-slate-200 rounded-md overflow-x-auto text-[10px] leading-relaxed">
 {JSON.stringify(
   {
-    status_code: 200,
+    status_code: message.deliveryStatus === "UNDELIV" || message.deliveryStatus === "FAILED" ? 502 : 200,
     latency_ms: message.supplierResponseLatencyMs,
     body: {
-      status: "ACCEPTED",
+      status:
+        message.deliveryStatus === "DELIVRD"
+          ? "DELIVRD"
+          : message.supplierResponseCode || message.deliveryStatus || "ACCEPTED",
       supplier_message_id: message.supplierMessageId,
       accepted_at: message.submissionTime,
       cost: message.cost,
