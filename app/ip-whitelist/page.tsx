@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ShieldAlert,
   Search,
@@ -57,7 +58,11 @@ import {
 } from "@/components/ui/select";
 import { formatDateTime } from "@/lib/utils";
 
-export default function IpWhitelistPage() {
+function IpWhitelistContent() {
+  const searchParams = useSearchParams();
+  const initialCustomerId = searchParams.get("customerId") || "";
+  const initialAction = searchParams.get("action") || "";
+
   // Tabs: 'rules' | 'policies' | 'logs'
   const [activeTab, setActiveTab] = useState<"rules" | "policies" | "logs">("rules");
 
@@ -73,7 +78,7 @@ export default function IpWhitelistPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [protocolFilter, setProtocolFilter] = useState("ALL");
-  const [customerFilter, setCustomerFilter] = useState("ALL");
+  const [customerFilter, setCustomerFilter] = useState(initialCustomerId || "ALL");
 
   // Filters for Access Logs
   const [logDecisionFilter, setLogDecisionFilter] = useState("ALL");
@@ -81,10 +86,10 @@ export default function IpWhitelistPage() {
   const [logSearchTerm, setLogSearchTerm] = useState("");
 
   // Add Rule Modal
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(initialAction === "add");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
-    customerId: "",
+    customerId: initialCustomerId,
     ipAddress: "",
     targetProtocol: "BOTH" as "HTTP_API" | "SMPP" | "BOTH",
     description: "",
@@ -1272,5 +1277,13 @@ export default function IpWhitelistPage() {
         </Modal>
       )}
     </div>
+  );
+}
+
+export default function IpWhitelistPage() {
+  return (
+    <Suspense fallback={null}>
+      <IpWhitelistContent />
+    </Suspense>
   );
 }

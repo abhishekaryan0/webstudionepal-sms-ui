@@ -31,8 +31,10 @@ import {
 } from "lucide-react";
 import {
   customersApi,
+  ipWhitelistApi,
   type CustomerRecord,
   type CustomerCredentialRecord,
+  type CustomerIpWhitelistRecord,
 } from "@/lib/api-client";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { StatCard } from "@/components/ui/stat-card";
@@ -86,8 +88,7 @@ export default function CustomerDetailPage() {
     description: "Prepayment top-up",
   });
 
-  const [isAddIpModalOpen, setIsAddIpModalOpen] = useState(false);
-  const [ipForm, setIpForm] = useState({ ipAddress: "", description: "Production Gateway Node" });
+  const [whitelistRules, setWhitelistRules] = useState<CustomerIpWhitelistRecord[]>([]);
 
   const [isRateModalOpen, setIsRateModalOpen] = useState(false);
   const [rateForm, setRateForm] = useState({ country: "Nepal", prefix: "977", rate: 0.0095, currency: "USD" });
@@ -100,10 +101,16 @@ export default function CustomerDetailPage() {
     if (!customerId) return;
     try {
       setLoading(true);
-      const res = await customersApi.getById(customerId);
+      const [res, wlRes] = await Promise.all([
+        customersApi.getById(customerId),
+        ipWhitelistApi.list({ customerId }).catch(() => ({ success: false, data: [] as CustomerIpWhitelistRecord[] })),
+      ]);
       if (res.data) {
         setCustomer(res.data);
         setCredentials(res.data.apiCredentials || []);
+      }
+      if (wlRes?.data) {
+        setWhitelistRules(wlRes.data);
       }
     } catch (err: any) {
       toast.error("Customer not found or failed to load");
@@ -210,31 +217,6 @@ export default function CustomerDetailPage() {
       loadTabData("wallet");
     } catch (err: any) {
       toast.error(err?.message || "Failed to adjust wallet");
-    }
-  };
-
-  const handleAddIp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customer || !ipForm.ipAddress) return;
-    try {
-      await customersApi.addAllowedIp(customer.id, ipForm);
-      toast.success(`IP ${ipForm.ipAddress} added to whitelist`);
-      setIsAddIpModalOpen(false);
-      setIpForm({ ipAddress: "", description: "Gateway Node" });
-      fetchCustomer();
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to add IP");
-    }
-  };
-
-  const handleRemoveIp = async (ipId: string) => {
-    if (!customer) return;
-    try {
-      await customersApi.removeAllowedIp(customer.id, ipId);
-      toast.success("IP removed from whitelist");
-      fetchCustomer();
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to remove IP");
     }
   };
 
@@ -441,7 +423,12 @@ export default function CustomerDetailPage() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Whitelisted IPs:</span>
-                <span>{customer.allowedIps?.length || 0} address(es)</span>
+                <Link
+                  href={`/ip-whitelist?customerId=${customer.id}`}
+                  className="text-blue-600 hover:underline font-semibold"
+                >
+                  {whitelistRules.length + (customer.allowedIps?.length || 0)} address(es)
+                </Link>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Delivery Webhook URL:</span>
@@ -556,12 +543,18 @@ export default function CustomerDetailPage() {
               <div>
                 <h3 className="font-bold text-slate-900 font-sans text-sm">Allowed Client IP Whitelist</h3>
                 <p className="text-[11px] text-slate-500 font-sans">
-                  When enabled, only requests from these IP addresses can authenticate with customer API keys.
+                  Associated IP whitelist rules for this customer. All IP additions and management are centralized in{" "}
+                  <Link href={`/ip-whitelist?customerId=${customer.id}`} className="text-blue-600 hover:underline font-medium">
+                    IP Whitelist &amp; Security
+                  </Link>
+                  .
                 </p>
               </div>
-              <Button onClick={() => setIsAddIpModalOpen(true)} variant="dark" size="xs">
-                <Plus className="w-3.5 h-3.5 mr-1" />
-                Add Allowed IP
+              <Button asChild variant="dark" size="xs">
+                <Link href={`/ip-whitelist?customerId=${customer.id}&action=add`}>
+                  <Plus className="w-3.5 h-3.5 mr-1" />
+                  Add Allowed IP
+                </Link>
               </Button>
             </div>
 
@@ -569,42 +562,67 @@ export default function CustomerDetailPage() {
               <TableHeader className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
                 <TableRow>
                   <TableHead className="py-2 px-3">IP Address</TableHead>
+                  <TableHead className="py-2 px-3">Protocol</TableHead>
                   <TableHead className="py-2 px-3 font-sans">Description</TableHead>
                   <TableHead className="py-2 px-3">Status</TableHead>
                   <TableHead className="py-2 px-3">Created</TableHead>
-                  <TableHead className="py-2 px-3 text-right">Action</TableHead>
+                  <TableHead className="py-2 px-3 text-right">Manage</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-slate-100">
-                {!customer.allowedIps || customer.allowedIps.length === 0 ? (
+                {whitelistRules.length === 0 && (!customer.allowedIps || customer.allowedIps.length === 0) ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center py-6 text-slate-400">
+                    <TableCell colSpan={6} className="text-center py-6 text-slate-400">
                       No IP restrictions configured. Requests allowed from any source IP.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  customer.allowedIps.map((ip: any) => (
-                    <TableRow key={ip.id}>
-                      <TableCell className="py-2.5 px-3 font-bold text-slate-900">{ip.ipAddress}</TableCell>
-                      <TableCell className="py-2.5 px-3 font-sans text-slate-700">{ip.description || "-"}</TableCell>
-                      <TableCell className="py-2.5 px-3">
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                          ACTIVE
-                        </span>
-                      </TableCell>
-                      <TableCell className="py-2.5 px-3 text-slate-500">{formatDateTime(ip.createdAt)}</TableCell>
-                      <TableCell className="py-2.5 px-3 text-right">
-                        <Button
-                          onClick={() => handleRemoveIp(ip.id)}
-                          variant="ghost"
-                          size="xs"
-                          className="text-rose-600"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  <>
+                    {whitelistRules.map((rule) => (
+                      <TableRow key={rule.id}>
+                        <TableCell className="py-2.5 px-3 font-bold text-slate-900">{rule.ipAddress}</TableCell>
+                        <TableCell className="py-2.5 px-3 text-slate-700">{rule.targetProtocol}</TableCell>
+                        <TableCell className="py-2.5 px-3 font-sans text-slate-700">{rule.description || "-"}</TableCell>
+                        <TableCell className="py-2.5 px-3">
+                          <StatusBadge status={rule.status} />
+                        </TableCell>
+                        <TableCell className="py-2.5 px-3 text-slate-500">{formatDateTime(rule.createdAt)}</TableCell>
+                        <TableCell className="py-2.5 px-3 text-right">
+                          <Link
+                            href={`/ip-whitelist?customerId=${customer.id}`}
+                            className="text-blue-600 hover:underline text-[11px] inline-flex items-center gap-1"
+                          >
+                            Manage
+                            <ExternalLink className="w-3 h-3" />
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {(customer.allowedIps || [])
+                      .filter((ip: any) => !whitelistRules.some((r) => r.ipAddress === ip.ipAddress))
+                      .map((ip: any) => (
+                      <TableRow key={ip.id}>
+                        <TableCell className="py-2.5 px-3 font-bold text-slate-900">{ip.ipAddress}</TableCell>
+                        <TableCell className="py-2.5 px-3 text-slate-700">HTTP_API</TableCell>
+                        <TableCell className="py-2.5 px-3 font-sans text-slate-700">{ip.description || "-"}</TableCell>
+                        <TableCell className="py-2.5 px-3">
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                            ACTIVE
+                          </span>
+                        </TableCell>
+                        <TableCell className="py-2.5 px-3 text-slate-500">{formatDateTime(ip.createdAt)}</TableCell>
+                        <TableCell className="py-2.5 px-3 text-right">
+                          <Link
+                            href={`/ip-whitelist?customerId=${customer.id}`}
+                            className="text-blue-600 hover:underline text-[11px] inline-flex items-center gap-1"
+                          >
+                            Manage
+                            <ExternalLink className="w-3 h-3" />
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </>
                 )}
               </TableBody>
             </Table>
@@ -964,47 +982,6 @@ export default function CustomerDetailPage() {
         </form>
       </Modal>
 
-      {/* MODAL: Add Allowed IP */}
-      <Modal
-        isOpen={isAddIpModalOpen}
-        onClose={() => setIsAddIpModalOpen(false)}
-        title="Add IP to Client Whitelist"
-        subtitle="Only authorized IP addresses will be permitted to authenticate"
-        maxWidth="md"
-      >
-        <form onSubmit={handleAddIp} className="space-y-3 text-xs">
-          <div>
-            <label className="block text-slate-600 font-semibold mb-1">IP Address *</label>
-            <Input
-              type="text"
-              placeholder="e.g. 198.51.100.42"
-              value={ipForm.ipAddress}
-              onChange={(e) => setIpForm({ ...ipForm, ipAddress: e.target.value })}
-              className="w-full font-mono"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-slate-600 font-semibold mb-1">Node Description</label>
-            <Input
-              type="text"
-              placeholder="e.g. Primary EJOIN Gateway Node"
-              value={ipForm.description}
-              onChange={(e) => setIpForm({ ...ipForm, description: e.target.value })}
-              className="w-full"
-            />
-          </div>
-          <div className="pt-3 border-t border-slate-200 flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => setIsAddIpModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="dark">
-              Save Allowed IP
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
       {/* MODAL: Assign Rate */}
       <Modal
         isOpen={isRateModalOpen}
@@ -1053,13 +1030,24 @@ export default function CustomerDetailPage() {
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Currency</label>
-              <Input
-                type="text"
+              <Select
                 value={rateForm.currency}
-                onChange={(e) => setRateForm({ ...rateForm, currency: e.target.value.toUpperCase() })}
-                className="w-full font-mono uppercase"
-                required
-              />
+                onValueChange={(v) => setRateForm({ ...rateForm, currency: v })}
+              >
+                <SelectTrigger className="w-full h-9 font-mono">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="USD">USD — US Dollar</SelectItem>
+                  <SelectItem value="EUR">EUR — Euro</SelectItem>
+                  <SelectItem value="GBP">GBP — British Pound</SelectItem>
+                  <SelectItem value="BDT">BDT — Bangladeshi Taka</SelectItem>
+                  <SelectItem value="INR">INR — Indian Rupee</SelectItem>
+                  <SelectItem value="NPR">NPR — Nepalese Rupee</SelectItem>
+                  <SelectItem value="AED">AED — UAE Dirham</SelectItem>
+                  <SelectItem value="SGD">SGD — Singapore Dollar</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div className="pt-3 border-t border-slate-200 flex justify-end gap-2">
