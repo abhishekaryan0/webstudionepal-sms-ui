@@ -344,14 +344,14 @@ export default function SupplierDetailPage() {
                 <span className="text-emerald-400 font-bold">{supplier.connectionStatus || "OK"}</span>
               </div>
               <code className="bg-slate-950 p-2 rounded block text-blue-400">
-                {supplier.apiBaseUrl || supplier.endpoint || "http://localhost:4000/api/v1/mock-carrier"}
+                {supplier.apiBaseUrl || supplier.endpoint || "https://sms.webstudiosms.com/api/v1"}
               </code>
             </div>
 
             <Card className="p-4 space-y-2">
               <span className="text-slate-600 font-semibold block">DLR Callback Ingress Webhook:</span>
               <code className="bg-slate-100 p-2 rounded block text-slate-800">
-                {supplier.dlrCallbackUrl || `https://api.webstudiosms.com/api/v1/suppliers/${supplier.id}/dlr`}
+                {supplier.dlrCallbackUrl || `https://sms.webstudiosms.com/api/v1/suppliers/${supplier.id}/dlr`}
               </code>
             </Card>
           </div>

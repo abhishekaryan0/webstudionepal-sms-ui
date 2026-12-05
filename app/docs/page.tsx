@@ -31,9 +31,7 @@ export default function ApiDocsPage() {
   const apiBase =
     process.env.NEXT_PUBLIC_API_URL ||
     (process.env.NEXT_PUBLIC_API_BASE_URL ? process.env.NEXT_PUBLIC_API_BASE_URL.replace(/\/api\/v1\/?$/, "") : null) ||
-    (typeof window !== "undefined" && window.location.hostname.includes("webstudiosms.com")
-      ? "https://sms.webstudiosms.com"
-      : "http://localhost:5000");
+    "https://sms.webstudiosms.com";
 
   const docsUrl = `${apiBase}/api/v1/docs`;
 
