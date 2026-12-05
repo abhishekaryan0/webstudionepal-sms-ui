@@ -731,7 +731,7 @@ export default function InvoicesPage() {
               <div>
                 <div className="font-bold text-slate-900 text-sm tracking-tight flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-blue-600" />
-                  <span>REVOX TELECOM INTERNATIONAL</span>
+                  <span>WEBSTUDIOSMS INTERNATIONAL</span>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-0.5">
                   Wholesale Carrier Services &bull; Singapore Hub
@@ -740,7 +740,7 @@ export default function InvoicesPage() {
                   6 Battery Road, Marina Bay, Singapore 049909
                 </p>
                 <p className="text-[10px] text-slate-400 font-mono">
-                  billing@revoxtelecom.com &bull; +65 6721 9000
+                  billing@webstudiosms.com &bull; +65 6721 9000
                 </p>
               </div>
 
@@ -888,7 +888,7 @@ export default function InvoicesPage() {
                 <div>
                   <span className="text-slate-500">Beneficiary: </span>
                   <span className="font-semibold">
-                    {selectedInvoice.bankDetails?.beneficiaryName || "Revox Telecom International Pte. Ltd."}
+                    {selectedInvoice.bankDetails?.beneficiaryName || "WebstudioSMS International Pte. Ltd."}
                   </span>
                 </div>
                 <div>

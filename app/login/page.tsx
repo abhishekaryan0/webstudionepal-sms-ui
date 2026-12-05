@@ -314,7 +314,7 @@ export default function LoginPage() {
         </div>
 
         <div className="flex items-center gap-4 text-xs font-mono text-slate-500">
-          <span>Revox Telecom Wholesale Network</span>
+          <span>WebstudioSMS Wholesale Network</span>
           <span>&bull;</span>
           <span>Carrier Grade SMS Switching &bull; NOC Operations</span>
         </div>
@@ -340,7 +340,7 @@ export default function LoginPage() {
                 </span>
               </div>
               <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">
-                Sign in to Revox Telecom
+                Sign in to WebstudioSMS
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 Enter your authorized credentials to access the carrier switching console.
@@ -364,7 +364,7 @@ export default function LoginPage() {
                     type="email"
                     autoComplete="email"
                     required
-                    placeholder="admin@revoxtelecom.com"
+                    placeholder="admin@webstudiosms.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={loading}
@@ -483,7 +483,7 @@ export default function LoginPage() {
           </Card>
 
           <p className="mt-4 text-center font-mono text-[11px] text-slate-500">
-            &copy; {new Date().getFullYear()} Revox Telecom &middot; All Rights Reserved
+            &copy; {new Date().getFullYear()} WebstudioSMS &middot; All Rights Reserved
           </p>
         </div>
       </section>
@@ -499,7 +499,7 @@ function Brand() {
       </div>
       <div className="flex flex-col">
         <span className="flex items-center gap-1.5 font-sans text-base font-bold tracking-tight text-white">
-          REVOX TELECOM
+          WEBSTUDIOSMS
           <span className="rounded bg-blue-500/20 px-1 font-mono text-[9px] font-medium text-blue-300">
             NOC
           </span>

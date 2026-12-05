@@ -136,7 +136,7 @@ export default function SupplierApiAccountsPage() {
                     )}
                   </div>
                   <code className="bg-slate-100 p-2 rounded block text-slate-800 truncate">
-                    {sup.dlrCallbackUrl || "https://api.revoxtelecom.com/v1/supplier/dlr"}
+                    {sup.dlrCallbackUrl || "https://api.webstudiosms.com/v1/supplier/dlr"}
                   </code>
                 </div>
               </div>

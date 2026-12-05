@@ -414,7 +414,7 @@ function IpWhitelistContent() {
             </span>
           </div>
           <p className="text-[11.5px] text-indigo-800/90 leading-relaxed font-sans">
-            RevoxTelecom ingress ports (HTTP 443 & SMPP 2775) are multi-tenant carrier endpoints.
+            WebstudioSMS ingress ports (HTTP 443 & SMPP 2775) are multi-tenant carrier endpoints.
             Source IP & CIDR restrictions are actively enforced per-customer by Node.js middleware and SMPP bind verification.
             Global network port blocking is avoided to ensure downstream customer isolation.
           </p>

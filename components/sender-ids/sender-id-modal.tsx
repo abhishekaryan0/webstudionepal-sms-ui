@@ -246,7 +246,7 @@ export function SenderIdModal({
                 <Input
                   value={senderId}
                   onChange={(e) => setSenderId(e.target.value.toUpperCase())}
-                  placeholder="e.g. REVOX-OTP or 10655"
+                  placeholder="e.g. WEBSTUDIOSMS-OTP or 10655"
                   className="font-mono text-xs uppercase tracking-wider mt-1"
                   required
                 />
@@ -258,7 +258,7 @@ export function SenderIdModal({
                 <Input
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="e.g. Revox Security OTP"
+                  placeholder="e.g. WebstudioSMS Security OTP"
                   className="text-xs mt-1"
                 />
               </div>

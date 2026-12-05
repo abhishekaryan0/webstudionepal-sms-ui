@@ -35,7 +35,7 @@ export default function ApiConfigurationPage() {
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100">
               <span className="text-slate-400">Public Host FQDN:</span>
-              <strong className="text-blue-600">smpp.revoxtelecom.com</strong>
+              <strong className="text-blue-600">smpp.webstudiosms.com</strong>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100">
               <span className="text-slate-400">Protocol Spec:</span>
@@ -55,7 +55,7 @@ export default function ApiConfigurationPage() {
           <div className="space-y-2 text-[11px] text-slate-700">
             <div className="flex justify-between py-1 border-b border-slate-100">
               <span className="text-slate-400">Public HTTPS Endpoint:</span>
-              <strong className="text-blue-600">https://api.revoxtelecom.com</strong>
+              <strong className="text-blue-600">https://api.webstudiosms.com</strong>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-100">
               <span className="text-slate-400">TLS Encryption:</span>

@@ -16,8 +16,8 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Revox Telecom | Wholesale SMS Connectivity & Switching Platform",
-  description: "Revox Telecom - Enterprise B2B Wholesale SMS Gateway, Carrier Interconnect & Switching Super Admin Console",
+  title: "WebstudioSMS | Wholesale SMS Connectivity & Switching Platform",
+  description: "WebstudioSMS - Enterprise B2B Wholesale SMS Gateway, Carrier Interconnect & Switching Super Admin Console",
 };
 
 export default function RootLayout({

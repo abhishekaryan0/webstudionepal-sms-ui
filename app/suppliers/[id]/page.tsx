@@ -324,7 +324,7 @@ export default function SupplierDetailPage() {
                   </div>
                   <div className="flex justify-between py-1">
                     <span className="text-slate-400">Default Originator:</span>
-                    <span>{supplier.defaultSenderId || "REVOX"}</span>
+                    <span>{supplier.defaultSenderId || "WEBSTUDIOSMS"}</span>
                   </div>
                 </div>
               </div>
@@ -351,7 +351,7 @@ export default function SupplierDetailPage() {
             <Card className="p-4 space-y-2">
               <span className="text-slate-600 font-semibold block">DLR Callback Ingress Webhook:</span>
               <code className="bg-slate-100 p-2 rounded block text-slate-800">
-                {supplier.dlrCallbackUrl || `https://api.revoxtelecom.com/api/v1/suppliers/${supplier.id}/dlr`}
+                {supplier.dlrCallbackUrl || `https://api.webstudiosms.com/api/v1/suppliers/${supplier.id}/dlr`}
               </code>
             </Card>
           </div>

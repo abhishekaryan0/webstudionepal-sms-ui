@@ -175,7 +175,7 @@ export default function MessageSearchPage() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `revox_message_search_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `webstudiosms_message_search_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -221,7 +221,7 @@ export default function MessageSearchPage() {
               <label className="block text-slate-500 text-[11px] mb-1">Message Content / MsgID</label>
               <Input
                 type="text"
-                placeholder="e.g. OTP, verification code, REV-MSG-..."
+                placeholder="e.g. OTP, verification code, WS-MSG-..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full text-xs font-mono h-8"
@@ -241,7 +241,7 @@ export default function MessageSearchPage() {
               <label className="block text-slate-500 text-[11px] mb-1">Sender ID / Mask</label>
               <Input
                 type="text"
-                placeholder="e.g. NTC_OTP, ARYAN, REVOX"
+                placeholder="e.g. NTC_OTP, ARYAN, WEBSTUDIOSMS"
                 value={senderIdTerm}
                 onChange={(e) => setSenderIdTerm(e.target.value)}
                 className="w-full text-xs font-mono h-8"

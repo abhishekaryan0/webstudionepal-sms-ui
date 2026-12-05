@@ -212,7 +212,7 @@ export default function SmppAccountsPage() {
           accountCode: res.data.account.accountCode,
           password: res.data.generatedPassword,
           bindType: res.data.account.bindType,
-          host: "smpp.revoxtelecom.com",
+          host: "smpp.webstudiosms.com",
           port: 2775,
           title: "SMPP Account Provisioned Successfully",
         });
@@ -380,7 +380,7 @@ export default function SmppAccountsPage() {
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
             <strong className="text-white text-sm">
-              Revox Telecom SMPP Ingress Service
+              WebstudioSMS SMPP Ingress Service
             </strong>
             <span className="text-[10px] bg-slate-800 text-amber-300 px-2 py-0.5 rounded border border-slate-700 uppercase font-bold">
               STANDBY / DAEMON PENDING
@@ -394,7 +394,7 @@ export default function SmppAccountsPage() {
         <div className="flex flex-wrap items-center gap-3 bg-slate-950 p-2.5 rounded border border-slate-800 text-xs">
           <div>
             <span className="text-slate-500 block text-[10px]">HOST:</span>
-            <strong className="text-blue-400">smpp.revoxtelecom.com</strong>
+            <strong className="text-blue-400">smpp.webstudiosms.com</strong>
           </div>
           <div className="border-l border-slate-800 pl-3">
             <span className="text-slate-500 block text-[10px]">PORT:</span>
@@ -885,7 +885,7 @@ export default function SmppAccountsPage() {
               </label>
               <Input
                 type="text"
-                placeholder="e.g. ARYAN, REVOX, OTP (Comma-separated)"
+                placeholder="e.g. ARYAN, WEBSTUDIOSMS, OTP (Comma-separated)"
                 value={formData.allowedSenderIds}
                 onChange={(e) => setFormData({ ...formData, allowedSenderIds: e.target.value })}
                 className="w-full font-mono text-xs bg-white"

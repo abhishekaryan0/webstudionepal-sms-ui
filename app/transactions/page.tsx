@@ -135,7 +135,7 @@ export default function TransactionsPage() {
     link.setAttribute("href", encodedUri);
     link.setAttribute(
       "download",
-      `revox_ledger_${new Date().toISOString().slice(0, 10)}.csv`
+      `webstudiosms_ledger_${new Date().toISOString().slice(0, 10)}.csv`
     );
     document.body.appendChild(link);
     link.click();

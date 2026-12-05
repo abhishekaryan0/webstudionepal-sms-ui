@@ -719,7 +719,7 @@ export default function HttpAccountsPage() {
         >
           <div className="space-y-3 text-xs font-mono">
             <p className="text-[11px] text-slate-600 font-sans">
-              Downstream applications submit JSON payloads to RevoxTelecom ingress using the Bearer authorization header:
+              Downstream applications submit JSON payloads to WebstudioSMS ingress using the Bearer authorization header:
             </p>
 
             <div className="bg-slate-900 text-slate-100 p-3 rounded font-mono text-[11px] relative">
@@ -729,8 +729,8 @@ export default function HttpAccountsPage() {
   -H "Content-Type: application/json" \\
   -d '{
     "to": "8801712345678",
-    "sender": "REVOX",
-    "message": "Hello from RevoxTelecom SMS Gateway!"
+    "sender": "WEBSTUDIOSMS",
+    "message": "Hello from WebstudioSMS SMS Gateway!"
   }'`}
               </pre>
             </div>

@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 
 export default function SettingsPage() {
-  const [platformName, setPlatformName] = useState("Revox Telecom");
+  const [platformName, setPlatformName] = useState("WebstudioSMS");
   const [tagline, setTagline] = useState("Wholesale SMS Connectivity & Switching");
   const [dlrValidityHours, setDlrValidityHours] = useState(48);
   const [defaultCurrency, setDefaultCurrency] = useState("USD");
@@ -19,7 +19,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("revox_platform_settings");
+      const saved = localStorage.getItem("webstudiosms_platform_settings");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.platformName) setPlatformName(parsed.platformName);
@@ -37,7 +37,7 @@ export default function SettingsPage() {
     e.preventDefault();
     try {
       localStorage.setItem(
-        "revox_platform_settings",
+        "webstudiosms_platform_settings",
         JSON.stringify({
           platformName,
           tagline,

@@ -105,7 +105,7 @@ function MessageMappingContent() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Resolve downstream Client Message IDs (CLI-xxx) &rarr; Revox Telecom Internal ID (REV-MSG-xxxx) &rarr; Upstream Carrier Supplier ID
+            Resolve downstream Client Message IDs (CLI-xxx) &rarr; WebstudioSMS Internal ID (WS-MSG-xxxx) &rarr; Upstream Carrier Supplier ID
           </p>
         </div>
 
@@ -146,9 +146,9 @@ function MessageMappingContent() {
           </div>
 
           <div className="bg-slate-950 p-3 rounded border border-blue-900/60">
-            <span className="text-blue-400 text-[10px] block uppercase font-bold">2. Revox Telecom Internal ID</span>
+            <span className="text-blue-400 text-[10px] block uppercase font-bold">2. WebstudioSMS Internal ID</span>
             <code className="text-white font-bold block text-sm mt-0.5 truncate">
-              {sample?.messageId || sample?.internalMessageId || "REV-MSG-MWLYKL8N-B6E7F08C"}
+              {sample?.messageId || sample?.internalMessageId || "WS-MSG-MWLYKL8N-B6E7F08C"}
             </code>
             <span className="text-[10px] text-slate-400 mt-0.5 block">
               Unique 64-bit switching transaction index
@@ -174,7 +174,7 @@ function MessageMappingContent() {
             <Search className="w-4 h-4 absolute left-3 top-2 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search by Internal ID (REV-MSG-...), Supplier ID, Customer Ref, or MSISDN..."
+              placeholder="Search by Internal ID (WS-MSG-...), Supplier ID, Customer Ref, or MSISDN..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-9 pr-3 font-mono text-xs h-8"
@@ -232,7 +232,7 @@ function MessageMappingContent() {
             <Table className="w-full text-xs text-left font-mono text-[11px]">
               <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
                 <TableRow>
-                  <TableHead className="py-2.5 px-3">Internal Message ID (Revox)</TableHead>
+                  <TableHead className="py-2.5 px-3">Internal Message ID (WebstudioSMS)</TableHead>
                   <TableHead className="py-2.5 px-3 font-sans">Customer Client</TableHead>
                   <TableHead className="py-2.5 px-3">Customer Message Ref</TableHead>
                   <TableHead className="py-2.5 px-3 font-sans">Upstream Carrier</TableHead>

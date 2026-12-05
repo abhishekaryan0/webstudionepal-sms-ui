@@ -416,7 +416,7 @@ export function SenderRotationPolicyView({
                 </h3>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Simulating how RevoxTelecom switching core executes policy:{" "}
+                Simulating how WebstudioSMS switching core executes policy:{" "}
                 <span className="font-semibold text-slate-800">{activeSimPolicy.name}</span> ({activeSimPolicy.selectionStrategy})
               </p>
             </div>

@@ -1,5 +1,5 @@
 /**
- * Centralized API Client for Revox Telecom
+ * Centralized API Client for WebstudioSMS
  * Strictly interacts with the backend over HTTP REST APIs.
  * Credentials (HttpOnly cookies) are included on all requests.
  */
@@ -86,7 +86,7 @@ export async function apiClient<T>(
   // Cross-domain fallback: attach Bearer token from localStorage if present
   if (typeof window !== "undefined") {
     try {
-      const storedToken = localStorage.getItem("revox_access_token");
+      const storedToken = localStorage.getItem("webstudiosms_access_token");
       if (storedToken) {
         defaultHeaders["Authorization"] = `Bearer ${storedToken}`;
       }
@@ -146,7 +146,7 @@ export const authApi = {
     });
     if (res.data?.accessToken && typeof window !== "undefined") {
       try {
-        localStorage.setItem("revox_access_token", res.data.accessToken);
+        localStorage.setItem("webstudiosms_access_token", res.data.accessToken);
       } catch {
         // Ignore localStorage errors
       }
@@ -161,7 +161,7 @@ export const authApi = {
   async logout(): Promise<ApiResponse<{ loggedOut: boolean }>> {
     if (typeof window !== "undefined") {
       try {
-        localStorage.removeItem("revox_access_token");
+        localStorage.removeItem("webstudiosms_access_token");
       } catch {
         // Ignore localStorage errors
       }

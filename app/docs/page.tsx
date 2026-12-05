@@ -31,8 +31,8 @@ export default function ApiDocsPage() {
   const apiBase =
     process.env.NEXT_PUBLIC_API_URL ||
     (process.env.NEXT_PUBLIC_API_BASE_URL ? process.env.NEXT_PUBLIC_API_BASE_URL.replace(/\/api\/v1\/?$/, "") : null) ||
-    (typeof window !== "undefined" && window.location.hostname.includes("revoxtelecom.com")
-      ? "https://sms.revoxtelecom.com"
+    (typeof window !== "undefined" && window.location.hostname.includes("webstudiosms.com")
+      ? "https://sms.webstudiosms.com"
       : "http://localhost:5000");
 
   const docsUrl = `${apiBase}/api/v1/docs`;
@@ -60,7 +60,7 @@ export default function ApiDocsPage() {
                 </span>
               </div>
               <p className="text-sm text-slate-400 mt-0.5">
-                Technical reference for RevoxTelecom SMS Gateway, message tracking, and delivery receipt webhooks.
+                Technical reference for WebstudioSMS SMS Gateway, message tracking, and delivery receipt webhooks.
               </p>
             </div>
           </div>
@@ -72,7 +72,7 @@ export default function ApiDocsPage() {
             href={`${apiBase}/api/v1/docs/openapi.json`}
             target="_blank"
             rel="noopener noreferrer"
-            download="revox-openapi.json"
+            download="webstudiosms-openapi.json"
           >
             <Button
               variant="outline"
@@ -110,7 +110,7 @@ export default function ApiDocsPage() {
             </span>
             <button
               onClick={() =>
-                copyToClipboard("https://sms.revoxtelecom.com/api/v1", "host")
+                copyToClipboard("https://sms.webstudiosms.com/api/v1", "host")
               }
               className="text-slate-500 hover:text-cyan-400 p-1 transition-colors"
               title="Copy base URL"
@@ -123,7 +123,7 @@ export default function ApiDocsPage() {
             </button>
           </div>
           <div className="font-mono text-xs bg-navy-950 px-3 py-2 rounded-lg border border-navy-800 text-slate-200 truncate select-all">
-            https://sms.revoxtelecom.com/api/v1
+            https://sms.webstudiosms.com/api/v1
           </div>
           <p className="text-[11px] text-slate-400 mt-2">
             Target host for live production customer traffic, aggregators, & gateways.
@@ -139,7 +139,7 @@ export default function ApiDocsPage() {
             <button
               onClick={() =>
                 copyToClipboard(
-                  "Authorization: Bearer rev_sec_YOUR_API_SECRET",
+                  "Authorization: Bearer ws_sec_YOUR_API_SECRET",
                   "auth"
                 )
               }
@@ -154,7 +154,7 @@ export default function ApiDocsPage() {
             </button>
           </div>
           <div className="font-mono text-xs bg-navy-950 px-3 py-2 rounded-lg border border-navy-800 text-slate-200 truncate select-all">
-            Authorization: Bearer rev_sec_...
+            Authorization: Bearer ws_sec_...
           </div>
           <p className="text-[11px] text-slate-400 mt-2">
             Pass secret as Bearer token or <code className="text-cyan-400">X-API-Key</code> header.
@@ -170,7 +170,7 @@ export default function ApiDocsPage() {
             <button
               onClick={() =>
                 copyToClipboard(
-                  `curl -X POST https://sms.revoxtelecom.com/api/v1/sms/send \\\n  -H "Authorization: Bearer rev_sec_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"to": "+9779841234567", "sender": "REVOX", "message": "Your verification code is 849201"}'`,
+                  `curl -X POST https://sms.webstudiosms.com/api/v1/sms/send \\\n  -H "Authorization: Bearer ws_sec_YOUR_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{"to": "+9779841234567", "sender": "WEBSTUDIOSMS", "message": "Your verification code is 849201"}'`,
                   "curl"
                 )
               }
@@ -197,7 +197,7 @@ export default function ApiDocsPage() {
       <div className="flex-1 rounded-xl border border-navy-800 bg-navy-950 overflow-hidden shadow-2xl relative min-h-[750px]">
         <iframe
           src={docsUrl}
-          title="RevoxTelecom API Documentation"
+          title="WebstudioSMS API Documentation"
           className="w-full h-full min-h-[750px] border-0"
           allow="clipboard-read; clipboard-write"
         />

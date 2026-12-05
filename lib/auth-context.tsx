@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       if (typeof window !== "undefined") {
         try {
-          localStorage.removeItem("revox_access_token");
+          localStorage.removeItem("webstudiosms_access_token");
         } catch {
           // Ignore localStorage errors
         }
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       if (typeof window !== "undefined") {
         try {
-          localStorage.removeItem("revox_access_token");
+          localStorage.removeItem("webstudiosms_access_token");
         } catch {
           // Ignore
         }

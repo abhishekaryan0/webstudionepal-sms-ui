@@ -58,12 +58,12 @@ export default function SuppliersPage() {
     protocol: "HTTP" as "HTTP" | "SMPP",
     endpoint: "https://api.nepalsms.net/v2/sms/bulk",
     apiBaseUrl: "https://api.nepalsms.net/v2",
-    dlrCallbackUrl: "https://api.revoxtelecom.com/v1/supplier/dlr",
+    dlrCallbackUrl: "https://api.webstudiosms.com/v1/supplier/dlr",
     authType: "API_KEY" as "API_KEY" | "BEARER" | "BASIC" | "SMPP_CREDENTIALS" | "QUERY_PARAM" | "CUSTOM",
-    username: "revoxtelecom_gw",
+    username: "webstudiosms_gw",
     password: "",
     apiKey: "",
-    defaultSenderId: "REVOX",
+    defaultSenderId: "WEBSTUDIOSMS",
     costPerSms: 0.0092,
     currency: "USD",
     balance: 10000,
@@ -85,7 +85,7 @@ export default function SuppliersPage() {
     username: "",
     password: "",
     apiKey: "",
-    defaultSenderId: "REVOX",
+    defaultSenderId: "WEBSTUDIOSMS",
     costPerSms: 0.01,
     currency: "USD",
     balance: 0,
@@ -146,7 +146,7 @@ export default function SuppliersPage() {
         username: formData.username.trim() || undefined,
         password: formData.password.trim() || undefined,
         apiKey: formData.apiKey.trim() || undefined,
-        defaultSenderId: formData.defaultSenderId.trim() || "REVOX",
+        defaultSenderId: formData.defaultSenderId.trim() || "WEBSTUDIOSMS",
         costPerSms: Number(formData.costPerSms) || 0.01,
         currency: formData.currency,
         balance: Number(formData.balance) || 0,
@@ -167,12 +167,12 @@ export default function SuppliersPage() {
           protocol: "HTTP",
           endpoint: "https://api.nepalsms.net/v2/sms/bulk",
           apiBaseUrl: "https://api.nepalsms.net/v2",
-          dlrCallbackUrl: "https://api.revoxtelecom.com/v1/supplier/dlr",
+          dlrCallbackUrl: "https://api.webstudiosms.com/v1/supplier/dlr",
           authType: "API_KEY",
-          username: "revoxtelecom_gw",
+          username: "webstudiosms_gw",
           password: "",
           apiKey: "",
-          defaultSenderId: "REVOX",
+          defaultSenderId: "WEBSTUDIOSMS",
           costPerSms: 0.0092,
           currency: "USD",
           balance: 10000,
@@ -203,7 +203,7 @@ export default function SuppliersPage() {
       username: sup.username || "",
       password: "",
       apiKey: "",
-      defaultSenderId: sup.defaultSenderId || "REVOX",
+      defaultSenderId: sup.defaultSenderId || "WEBSTUDIOSMS",
       costPerSms: 0.0092,
       currency: sup.defaultCurrency || "USD",
       balance: sup.balance,
@@ -613,7 +613,7 @@ export default function SuppliersPage() {
               <label className="block text-slate-600 font-semibold mb-1">Auth Username / Account</label>
               <Input
                 type="text"
-                placeholder="e.g. chenkc or revoxtelecom_gw"
+                placeholder="e.g. chenkc or webstudiosms_gw"
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 className="w-full"

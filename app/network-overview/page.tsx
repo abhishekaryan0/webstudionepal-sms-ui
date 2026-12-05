@@ -106,7 +106,7 @@ export default function NetworkOverviewPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            End-to-end peering architecture: Downstream Ingress &rarr; Revox Telecom Central Switching Hub &rarr; Upstream Carriers & SMSCs
+            End-to-end peering architecture: Downstream Ingress &rarr; WebstudioSMS Central Switching Hub &rarr; Upstream Carriers & SMSCs
           </p>
         </div>
 
@@ -246,7 +246,7 @@ export default function NetworkOverviewPage() {
           }`}
         >
           <Server className="w-3.5 h-3.5" />
-          Revox Central Switching Hub
+          WebstudioSMS Central Switching Hub
         </button>
 
         <button
@@ -294,7 +294,7 @@ export default function NetworkOverviewPage() {
                 </div>
 
                 <p className="text-[11px] text-slate-500 font-sans leading-relaxed">
-                  Wholesale clients and web platforms submitting traffic to RevoxTelecom via SMPP TCP connections or HTTPS REST API.
+                  Wholesale clients and web platforms submitting traffic to WebstudioSMS via SMPP TCP connections or HTTPS REST API.
                 </p>
 
                 {/* Node Cards */}
@@ -360,13 +360,13 @@ export default function NetworkOverviewPage() {
               </div>
             </Card>
 
-            {/* TIER 2: REVOX TELECOM CENTRAL SWITCHING HUB */}
+            {/* TIER 2: WEBSTUDIOSMS CENTRAL SWITCHING HUB */}
             <div className="bg-slate-900 text-slate-200 rounded-lg p-5 shadow-md flex flex-col justify-between font-mono text-xs border border-slate-800">
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                   <span className="font-bold text-white text-sm font-sans flex items-center gap-1.5">
                     <Server className="w-4 h-4 text-cyan-400" />
-                    Revox Central Switching Core
+                    WebstudioSMS Central Switching Core
                   </span>
                   <span className="text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-800 flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -519,7 +519,7 @@ export default function NetworkOverviewPage() {
                 Downstream Wholesale Ingress Accounts & Access Permissions
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Detailed configuration for all authorized wholesale client nodes submitting traffic to RevoxTelecom.
+                Detailed configuration for all authorized wholesale client nodes submitting traffic to WebstudioSMS.
               </p>
             </div>
             <Link href="/customers">
@@ -592,7 +592,7 @@ export default function NetworkOverviewPage() {
       )}
 
       {/* ========================================================================= */}
-      {/* TAB 3: REVOX CENTRAL SWITCHING HUB & DAEMONS                             */}
+      {/* TAB 3: WEBSTUDIOSMS CENTRAL SWITCHING HUB & DAEMONS                             */}
       {/* ========================================================================= */}
       {activeTab === "hub" && (
         <div className="space-y-4">
@@ -604,7 +604,7 @@ export default function NetworkOverviewPage() {
                 Ingress Network Socket Listeners
               </h3>
               <p className="text-xs text-slate-500">
-                Network ports actively bound on RevoxTelecom switching core host.
+                Network ports actively bound on WebstudioSMS switching core host.
               </p>
 
               <div className="space-y-2.5 pt-1">

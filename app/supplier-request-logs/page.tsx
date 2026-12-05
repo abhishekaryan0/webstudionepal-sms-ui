@@ -57,7 +57,7 @@ export default function SupplierRequestLogsPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Auditing HTTP and SMPP dispatches sent from Revox Telecom to upstream SMS providers
+            Auditing HTTP and SMPP dispatches sent from WebstudioSMS to upstream SMS providers
           </p>
         </div>
 

@@ -1,10 +1,10 @@
-# Revox Telecom – Enterprise Wholesale SMS Gateway & Switching Control Center
+# WebstudioSMS – Enterprise Wholesale SMS Gateway & Switching Control Center
 
 > **Tagline:** Wholesale SMS Connectivity & Switching  
 > **Platform Version:** v2.6.0-NOC  
 > **Frontend Stack:** Next.js 14/15/16 (App Router), TypeScript, Tailwind CSS, Lucide React, Recharts, Sonner  
 
-Revox Telecom is an enterprise-grade Super Admin Dashboard built for managing telecom wholesale operations, wholesale SMS gateways, aggregators, and SMS switching engines.
+WebstudioSMS is an enterprise-grade Super Admin Dashboard built for managing telecom wholesale operations, wholesale SMS gateways, aggregators, and SMS switching engines.
 
 ---
 
@@ -17,7 +17,7 @@ Our platform connects downstream SMS gateway operators, EJOIN EIMS nodes, Kannel
 
 ### Switching & Core Routing Engine
 - **Visual 7-Stage Pipeline Console:** Downstream Ingress &rarr; Auth & Security &rarr; Validation & Encoding &rarr; Message ID Generation &rarr; Dynamic Routing / LCR &rarr; Supplier Dispatch &rarr; DLR Processing & Downstream Callback.
-- **Bi-Directional 3-Way Message ID Mapping:** Reconciles Customer Reference (`CLI-xxxx`) &harr; Revox Telecom Internal ID (`RT-xxxx`) &harr; Upstream Nepal Provider ID (`NP-xxxx`).
+- **Bi-Directional 3-Way Message ID Mapping:** Reconciles Customer Reference (`CLI-xxxx`) &harr; WebstudioSMS Internal ID (`RT-xxxx`) &harr; Upstream Nepal Provider ID (`NP-xxxx`).
 
 ### Upstream Carrier Egress
 - **Nepal SMS Provider (Primary):** High-throughput HTTP API v2 (`https://api.nepalsms.net/v2/sms/bulk`) with automated failover and sub-40ms latency.

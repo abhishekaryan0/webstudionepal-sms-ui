@@ -59,7 +59,7 @@ export default function SupplierSmppPage() {
     tpsLimit: 100,
     costPerSms: 0.01,
     balance: 0,
-    defaultSenderId: "REVOX",
+    defaultSenderId: "WEBSTUDIOSMS",
     notes: "",
   });
 
@@ -157,7 +157,7 @@ export default function SupplierSmppPage() {
         tpsLimit: Number(formData.tpsLimit) || 100,
         costPerSms: Number(formData.costPerSms) || 0.01,
         balance: Number(formData.balance) || 0,
-        defaultSenderId: formData.defaultSenderId.trim() || "REVOX",
+        defaultSenderId: formData.defaultSenderId.trim() || "WEBSTUDIOSMS",
         status: "ACTIVE",
         notes: formData.notes.trim() || undefined,
       };
@@ -179,7 +179,7 @@ export default function SupplierSmppPage() {
           tpsLimit: 100,
           costPerSms: 0.01,
           balance: 0,
-          defaultSenderId: "REVOX",
+          defaultSenderId: "WEBSTUDIOSMS",
           notes: "",
         });
         await fetchSuppliers();
@@ -224,7 +224,7 @@ export default function SupplierSmppPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Outbound SMPP v3.4 transceiver sessions connecting Revox Telecom to upstream carrier SMSCs
+            Outbound SMPP v3.4 transceiver sessions connecting WebstudioSMS to upstream carrier SMSCs
           </p>
         </div>
 
@@ -306,7 +306,7 @@ export default function SupplierSmppPage() {
               No Upstream SMPP Carrier Connections Configured
             </h3>
             <p className="text-xs text-slate-500 font-mono mt-1 max-w-lg mx-auto leading-relaxed">
-              RevoxTelecom currently terminates live wholesale traffic via HTTP upstream gateways.
+              WebstudioSMS currently terminates live wholesale traffic via HTTP upstream gateways.
               No dummy or synthetic SMPP carriers are seeded in the database. When upstream carrier SMSCs
               (such as EJOIN EIMS, direct telecom operators, or international aggregators) are contracted,
               provision their SMPP credentials and SMSC socket details here.
@@ -368,7 +368,7 @@ export default function SupplierSmppPage() {
                 <div>
                   <span className="text-slate-400 block mb-0.5">System ID:</span>
                   <span className="bg-slate-100 p-2 rounded block text-slate-800 font-bold truncate">
-                    {sup.username || "revox_system_id"}
+                    {sup.username || "webstudiosms_system_id"}
                   </span>
                 </div>
               </div>
@@ -516,7 +516,7 @@ export default function SupplierSmppPage() {
                 <Label htmlFor="smpp-systemId">System ID (username) *</Label>
                 <Input
                   id="smpp-systemId"
-                  placeholder="e.g. revox_trx"
+                  placeholder="e.g. webstudiosms_trx"
                   value={formData.systemId}
                   onChange={(e) => setFormData({ ...formData, systemId: e.target.value })}
                   required
@@ -579,7 +579,7 @@ export default function SupplierSmppPage() {
                 <Label htmlFor="smpp-sender">Default Sender ID</Label>
                 <Input
                   id="smpp-sender"
-                  placeholder="REVOX"
+                  placeholder="WEBSTUDIOSMS"
                   value={formData.defaultSenderId}
                   onChange={(e) => setFormData({ ...formData, defaultSenderId: e.target.value })}
                   className="h-8 text-xs font-mono"

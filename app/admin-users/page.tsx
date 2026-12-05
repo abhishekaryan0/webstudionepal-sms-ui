@@ -387,7 +387,7 @@ export default function AdminUsersPage() {
               id="create-email"
               type="email"
               required
-              placeholder="operator@revoxtelecom.com"
+              placeholder="operator@webstudiosms.com"
               value={createForm.email}
               onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
             />
@@ -398,12 +398,12 @@ export default function AdminUsersPage() {
             <Input
               id="create-password"
               type="password"
-              placeholder="Minimum 8 characters (default: RevoxAdmin@2026)"
+              placeholder="Minimum 8 characters (default: WebstudioAdmin@2026)"
               value={createForm.password}
               onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
             />
             <p className="text-[10px] text-slate-500 font-mono">
-              Leave blank to use default initial password: <code>RevoxAdmin@2026</code>
+              Leave blank to use default initial password: <code>WebstudioAdmin@2026</code>
             </p>
           </div>
 

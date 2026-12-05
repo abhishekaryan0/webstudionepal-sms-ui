@@ -213,7 +213,7 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
             </div>
             <div className="flex flex-col truncate">
               <span className="font-bold text-white tracking-tight text-sm font-sans flex items-center gap-1.5">
-                REVOX TELECOM
+                WEBSTUDIOSMS
                 <span className="text-[9px] px-1 py-0.2 rounded bg-blue-500/20 text-blue-300 font-mono font-medium">NOC</span>
               </span>
               <span className="text-[10px] text-slate-400 truncate tracking-wide uppercase font-mono">

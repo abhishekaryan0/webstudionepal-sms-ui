@@ -12,12 +12,12 @@ import { Switch } from "@/components/ui/switch";
 export default function NotificationsPage() {
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [telegramAlerts, setTelegramAlerts] = useState(true);
-  const [nocEmail, setNocEmail] = useState("noc-alerts@revoxtelecom.com");
-  const [telegramChatId, setTelegramChatId] = useState("@revoxtelecom_noc_channel");
+  const [nocEmail, setNocEmail] = useState("noc-alerts@webstudiosms.com");
+  const [telegramChatId, setTelegramChatId] = useState("@webstudiosms_noc_channel");
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("revox_noc_notifications_config");
+      const saved = localStorage.getItem("webstudiosms_noc_notifications_config");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.emailAlerts !== undefined) setEmailAlerts(parsed.emailAlerts);
@@ -34,7 +34,7 @@ export default function NotificationsPage() {
     e.preventDefault();
     try {
       localStorage.setItem(
-        "revox_noc_notifications_config",
+        "webstudiosms_noc_notifications_config",
         JSON.stringify({ emailAlerts, telegramAlerts, nocEmail, telegramChatId })
       );
     } catch {

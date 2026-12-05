@@ -319,7 +319,7 @@ export default function SenderIdsPage() {
             Database-Backed Production Core:
           </span>
           <span className="text-slate-500 hidden sm:inline">
-            Sender identities, functional pools, and selection policies are persisted in AWS RDS PostgreSQL and executed by RevoxTelecom&apos;s switching core.
+            Sender identities, functional pools, and selection policies are persisted in AWS RDS PostgreSQL and executed by WebstudioSMS&apos;s switching core.
           </span>
         </div>
         <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white border border-slate-200 text-emerald-700 font-bold shrink-0 flex items-center gap-1">

@@ -96,7 +96,7 @@ export default function PendingMessagesPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 font-mono mt-0.5">
-            Messages accepted by Revox Telecom and submitted to upstream carriers, currently awaiting final DLR
+            Messages accepted by WebstudioSMS and submitted to upstream carriers, currently awaiting final DLR
           </p>
         </div>
 

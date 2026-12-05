@@ -460,7 +460,7 @@ export default function CustomerConnectionsPage() {
             <div className="flex items-center gap-2">
               <Server className="w-4 h-4 text-cyan-400" />
               <span className="font-bold text-sm font-sans">
-                Wholesale Customer Connection Specs (RevoxTelecom Ingress)
+                Wholesale Customer Connection Specs (WebstudioSMS Ingress)
               </span>
             </div>
             <p className="text-[11px] text-slate-300">
@@ -528,7 +528,7 @@ export default function CustomerConnectionsPage() {
             {/* Ingress Endpoints */}
             <div className="space-y-1.5">
               <span className="font-bold text-slate-800 text-xs font-sans block">
-                RevoxTelecom HTTP REST Endpoints
+                WebstudioSMS HTTP REST Endpoints
               </span>
               <div className="space-y-1 bg-slate-900 text-slate-100 p-3 rounded font-mono text-[11px]">
                 <div className="flex justify-between items-center py-0.5 border-b border-slate-800">
@@ -620,14 +620,14 @@ export default function CustomerConnectionsPage() {
   -H "Content-Type: application/json" \\
   -d '{
     "to": "8801712345678",
-    "sender": "REVOX",
-    "message": "Hello from RevoxTelecom SMS Gateway!"
+    "sender": "WEBSTUDIOSMS",
+    "message": "Hello from WebstudioSMS SMS Gateway!"
   }'`}
                 </pre>
                 <button
                   onClick={() =>
                     handleCopy(
-                      `curl -X POST ${API_BASE_URL}/sms/send \\\n  -H "Authorization: Bearer <CUSTOMER_API_SECRET>" \\\n  -H "Content-Type: application/json" \\\n  -d '{"to": "8801712345678", "sender": "REVOX", "message": "Hello from RevoxTelecom SMS Gateway!"}'`,
+                      `curl -X POST ${API_BASE_URL}/sms/send \\\n  -H "Authorization: Bearer <CUSTOMER_API_SECRET>" \\\n  -H "Content-Type: application/json" \\\n  -d '{"to": "8801712345678", "sender": "WEBSTUDIOSMS", "message": "Hello from WebstudioSMS SMS Gateway!"}'`,
                       "curl-modal"
                     )
                   }

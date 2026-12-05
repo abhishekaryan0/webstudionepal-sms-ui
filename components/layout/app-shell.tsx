@@ -39,7 +39,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span className="text-white font-semibold">
-              REVOX TELECOM SWITCHING CONSOLE
+              WEBSTUDIOSMS SWITCHING CONSOLE
             </span>
             <span className="text-slate-400 hidden md:inline">
               | Upstream Provider: Nepal SMS Provider (HTTP API v2)
@@ -61,7 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Footer */}
         <footer className="h-10 border-t border-slate-200 bg-white px-4 md:px-6 flex items-center justify-between text-xs text-slate-500 font-mono">
           <div>
-            Revox Telecom v2.6.0-NOC &bull; Wholesale SMS Connectivity &
+            WebstudioSMS v2.6.0-NOC &bull; Wholesale SMS Connectivity &
             Switching
           </div>
           <div className="flex items-center gap-4 text-[11px]">
