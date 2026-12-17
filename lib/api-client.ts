@@ -348,6 +348,7 @@ export interface SupplierRecord {
   currency?: string;
   costPerSms?: number;
   tpsLimit: number;
+  dailyMessageLimit?: number | null;
   timeoutMs: number;
   retryCount: number;
   dlrSupported: boolean;
@@ -408,6 +409,7 @@ export interface CreateSupplierPayload {
   currency?: string;
   balance?: number;
   tpsLimit?: number;
+  dailyMessageLimit?: number | null;
   timeoutMs?: number;
   retryCount?: number;
   dlrSupported?: boolean;

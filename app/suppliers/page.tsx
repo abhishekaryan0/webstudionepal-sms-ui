@@ -69,6 +69,7 @@ export default function SuppliersPage() {
     currency: "USD",
     balance: 10000,
     tpsLimit: 200,
+    dailyMessageLimit: 0,
     timeoutMs: 3500,
     retryCount: 3,
     status: "ACTIVE" as "ACTIVE" | "INACTIVE" | "SUSPENDED" | "MAINTENANCE",
@@ -91,6 +92,7 @@ export default function SuppliersPage() {
     currency: "USD",
     balance: 0,
     tpsLimit: 100,
+    dailyMessageLimit: 0,
     timeoutMs: 3500,
     retryCount: 3,
     status: "ACTIVE" as "ACTIVE" | "INACTIVE" | "SUSPENDED" | "MAINTENANCE",
@@ -152,6 +154,7 @@ export default function SuppliersPage() {
         currency: formData.currency,
         balance: Number(formData.balance) || 0,
         tpsLimit: Number(formData.tpsLimit) || 100,
+        dailyMessageLimit: Number(formData.dailyMessageLimit) > 0 ? Number(formData.dailyMessageLimit) : null,
         timeoutMs: Number(formData.timeoutMs) || 3500,
         retryCount: Number(formData.retryCount) || 3,
         status: formData.status,
@@ -178,6 +181,7 @@ export default function SuppliersPage() {
           currency: "USD",
           balance: 10000,
           tpsLimit: 200,
+          dailyMessageLimit: 0,
           timeoutMs: 3500,
           retryCount: 3,
           status: "ACTIVE",
@@ -209,6 +213,7 @@ export default function SuppliersPage() {
       currency: sup.defaultCurrency || "USD",
       balance: sup.balance,
       tpsLimit: sup.tpsLimit,
+      dailyMessageLimit: sup.dailyMessageLimit || 0,
       timeoutMs: sup.timeoutMs,
       retryCount: sup.retryCount,
       status: sup.status,
@@ -235,6 +240,7 @@ export default function SuppliersPage() {
         currency: editFormData.currency,
         balance: Number(editFormData.balance) || undefined,
         tpsLimit: Number(editFormData.tpsLimit) || undefined,
+        dailyMessageLimit: Number(editFormData.dailyMessageLimit) > 0 ? Number(editFormData.dailyMessageLimit) : null,
         timeoutMs: Number(editFormData.timeoutMs) || undefined,
         retryCount: Number(editFormData.retryCount) || undefined,
         status: editFormData.status,
@@ -468,7 +474,14 @@ export default function SuppliersPage() {
                     </TableCell>
                     <TableCell className="py-2.5 px-3 text-slate-800 font-bold">{sup.latencyMs}ms</TableCell>
                     <TableCell className="py-2.5 px-3 text-slate-900 font-bold">{sup.currentTps} TPS</TableCell>
-                    <TableCell className="py-2.5 px-3 text-slate-700">{formatNumber(sup.dailyTraffic)}</TableCell>
+                    <TableCell className="py-2.5 px-3 text-slate-700">
+                      <div>{formatNumber(sup.dailyTraffic)}</div>
+                      {sup.dailyMessageLimit ? (
+                        <div className="text-[10px] text-amber-700 font-semibold">
+                          Cap: {formatNumber(sup.dailyMessageLimit)}/day
+                        </div>
+                      ) : null}
+                    </TableCell>
                     <TableCell className="py-2.5 px-3 text-emerald-600 font-bold">
                       {sup.deliverySuccessRate.toFixed(1)}%
                     </TableCell>
@@ -630,13 +643,24 @@ export default function SuppliersPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 font-mono">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">TPS Limit</label>
               <Input
                 type="number"
                 value={formData.tpsLimit}
                 onChange={(e) => setFormData({ ...formData, tpsLimit: Number(e.target.value) })}
+                className="w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Daily SMS Limit</label>
+              <Input
+                type="number"
+                min={0}
+                placeholder="0 = Unlimited"
+                value={formData.dailyMessageLimit}
+                onChange={(e) => setFormData({ ...formData, dailyMessageLimit: Number(e.target.value) })}
                 className="w-full"
               />
             </div>
@@ -792,13 +816,24 @@ export default function SuppliersPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 font-mono">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">TPS Limit</label>
               <Input
                 type="number"
                 value={editFormData.tpsLimit}
                 onChange={(e) => setEditFormData({ ...editFormData, tpsLimit: Number(e.target.value) })}
+                className="w-full"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Daily SMS Limit</label>
+              <Input
+                type="number"
+                min={0}
+                placeholder="0 = Unlimited"
+                value={editFormData.dailyMessageLimit}
+                onChange={(e) => setEditFormData({ ...editFormData, dailyMessageLimit: Number(e.target.value) })}
                 className="w-full"
               />
             </div>
