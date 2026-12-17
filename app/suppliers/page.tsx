@@ -43,53 +43,68 @@ function DailyLimitRangeSelect({
   value: number;
   onChange: (next: number) => void;
 }) {
-  const isPreset = DAILY_LIMIT_PRESETS.includes(value);
-  const [customMode, setCustomMode] = useState(!isPreset);
-
-  useEffect(() => {
-    setCustomMode(!DAILY_LIMIT_PRESETS.includes(value));
-  }, [value]);
+  const sliderMax = 10000;
+  const sliderValue = Math.min(Math.max(0, value || 0), sliderMax);
 
   return (
-    <div className="space-y-1.5">
-      <Select
-        value={customMode ? "custom" : String(value)}
-        onValueChange={(v) => {
-          if (v === "custom") {
-            setCustomMode(true);
-            if (value === 0) onChange(100);
-          } else {
-            setCustomMode(false);
-            onChange(Number(v));
-          }
-        }}
-      >
-        <SelectTrigger className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="0">Unlimited</SelectItem>
-          <SelectItem value="50">50 / day</SelectItem>
-          <SelectItem value="100">100 / day</SelectItem>
-          <SelectItem value="250">250 / day</SelectItem>
-          <SelectItem value="500">500 / day</SelectItem>
-          <SelectItem value="1000">1,000 / day</SelectItem>
-          <SelectItem value="2500">2,500 / day</SelectItem>
-          <SelectItem value="5000">5,000 / day</SelectItem>
-          <SelectItem value="10000">10,000 / day</SelectItem>
-          <SelectItem value="custom">Custom...</SelectItem>
-        </SelectContent>
-      </Select>
-      {customMode && (
+    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <div className="text-xs font-semibold text-slate-700 font-sans">Daily SMS Limit</div>
+          <div className="text-[11px] text-slate-500 font-sans">
+            Slide to set a daily cap or choose 0 for unlimited
+          </div>
+        </div>
+        <span
+          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold font-mono ${
+            value > 0
+              ? "bg-blue-50 text-blue-700 border border-blue-200"
+              : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+          }`}
+        >
+          {value > 0 ? `${formatNumber(value)} SMS / day` : "Unlimited"}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <input
+          type="range"
+          min={0}
+          max={sliderMax}
+          step={50}
+          value={sliderValue}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+        />
         <Input
           type="number"
-          min={1}
-          placeholder="Enter daily SMS cap"
-          value={value || ""}
-          onChange={(e) => onChange(Math.max(0, Number(e.target.value)))}
-          className="w-full"
+          min={0}
+          placeholder="0"
+          value={value}
+          onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+          className="w-24 h-8 text-xs font-mono text-right shrink-0 bg-white"
         />
-      )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        {DAILY_LIMIT_PRESETS.map((preset) => {
+          const active = value === preset;
+          return (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => onChange(preset)}
+              className={`px-2 py-0.5 rounded-md text-[11px] font-medium font-mono transition-colors border ${
+                active
+                  ? "bg-blue-600 text-white border-blue-600"
+                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+              }`}
+            >
+              {preset === 0 ? "Unlimited" : formatNumber(preset)}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -703,7 +718,7 @@ export default function SuppliersPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 font-mono">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">TPS Limit</label>
               <Input
@@ -711,13 +726,6 @@ export default function SuppliersPage() {
                 value={formData.tpsLimit}
                 onChange={(e) => setFormData({ ...formData, tpsLimit: Number(e.target.value) })}
                 className="w-full"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-600 font-semibold mb-1">Daily SMS Limit</label>
-              <DailyLimitRangeSelect
-                value={formData.dailyMessageLimit}
-                onChange={(next) => setFormData({ ...formData, dailyMessageLimit: next })}
               />
             </div>
             <div>
@@ -739,6 +747,11 @@ export default function SuppliersPage() {
               />
             </div>
           </div>
+
+          <DailyLimitRangeSelect
+            value={formData.dailyMessageLimit}
+            onChange={(next) => setFormData({ ...formData, dailyMessageLimit: next })}
+          />
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
             <Button
@@ -872,7 +885,7 @@ export default function SuppliersPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 font-mono">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
             <div>
               <label className="block text-slate-600 font-semibold mb-1">TPS Limit</label>
               <Input
@@ -880,13 +893,6 @@ export default function SuppliersPage() {
                 value={editFormData.tpsLimit}
                 onChange={(e) => setEditFormData({ ...editFormData, tpsLimit: Number(e.target.value) })}
                 className="w-full"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-600 font-semibold mb-1">Daily SMS Limit</label>
-              <DailyLimitRangeSelect
-                value={editFormData.dailyMessageLimit}
-                onChange={(next) => setEditFormData({ ...editFormData, dailyMessageLimit: next })}
               />
             </div>
             <div>
@@ -916,6 +922,11 @@ export default function SuppliersPage() {
               />
             </div>
           </div>
+
+          <DailyLimitRangeSelect
+            value={editFormData.dailyMessageLimit}
+            onChange={(next) => setEditFormData({ ...editFormData, dailyMessageLimit: next })}
+          />
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
             <Button
