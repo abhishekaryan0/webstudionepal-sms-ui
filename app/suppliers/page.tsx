@@ -34,6 +34,66 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { suppliersApi, type SupplierRecord, type SupplierStats, ApiClientError } from "@/lib/api-client";
 
+const DAILY_LIMIT_PRESETS = [0, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
+
+function DailyLimitRangeSelect({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (next: number) => void;
+}) {
+  const isPreset = DAILY_LIMIT_PRESETS.includes(value);
+  const [customMode, setCustomMode] = useState(!isPreset);
+
+  useEffect(() => {
+    setCustomMode(!DAILY_LIMIT_PRESETS.includes(value));
+  }, [value]);
+
+  return (
+    <div className="space-y-1.5">
+      <Select
+        value={customMode ? "custom" : String(value)}
+        onValueChange={(v) => {
+          if (v === "custom") {
+            setCustomMode(true);
+            if (value === 0) onChange(100);
+          } else {
+            setCustomMode(false);
+            onChange(Number(v));
+          }
+        }}
+      >
+        <SelectTrigger className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="0">Unlimited</SelectItem>
+          <SelectItem value="50">50 / day</SelectItem>
+          <SelectItem value="100">100 / day</SelectItem>
+          <SelectItem value="250">250 / day</SelectItem>
+          <SelectItem value="500">500 / day</SelectItem>
+          <SelectItem value="1000">1,000 / day</SelectItem>
+          <SelectItem value="2500">2,500 / day</SelectItem>
+          <SelectItem value="5000">5,000 / day</SelectItem>
+          <SelectItem value="10000">10,000 / day</SelectItem>
+          <SelectItem value="custom">Custom...</SelectItem>
+        </SelectContent>
+      </Select>
+      {customMode && (
+        <Input
+          type="number"
+          min={1}
+          placeholder="Enter daily SMS cap"
+          value={value || ""}
+          onChange={(e) => onChange(Math.max(0, Number(e.target.value)))}
+          className="w-full"
+        />
+      )}
+    </div>
+  );
+}
+
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
   const [stats, setStats] = useState<SupplierStats>({
@@ -655,13 +715,9 @@ export default function SuppliersPage() {
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Daily SMS Limit</label>
-              <Input
-                type="number"
-                min={0}
-                placeholder="0 = Unlimited"
+              <DailyLimitRangeSelect
                 value={formData.dailyMessageLimit}
-                onChange={(e) => setFormData({ ...formData, dailyMessageLimit: Number(e.target.value) })}
-                className="w-full"
+                onChange={(next) => setFormData({ ...formData, dailyMessageLimit: next })}
               />
             </div>
             <div>
@@ -828,13 +884,9 @@ export default function SuppliersPage() {
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Daily SMS Limit</label>
-              <Input
-                type="number"
-                min={0}
-                placeholder="0 = Unlimited"
+              <DailyLimitRangeSelect
                 value={editFormData.dailyMessageLimit}
-                onChange={(e) => setEditFormData({ ...editFormData, dailyMessageLimit: Number(e.target.value) })}
-                className="w-full"
+                onChange={(next) => setEditFormData({ ...editFormData, dailyMessageLimit: next })}
               />
             </div>
             <div>
