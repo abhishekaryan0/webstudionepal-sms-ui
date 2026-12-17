@@ -348,6 +348,7 @@ export interface SupplierRecord {
   currency?: string;
   costPerSms?: number;
   tpsLimit: number;
+  dailyMessageLimitMin?: number | null;
   dailyMessageLimit?: number | null;
   timeoutMs: number;
   retryCount: number;
@@ -409,6 +410,7 @@ export interface CreateSupplierPayload {
   currency?: string;
   balance?: number;
   tpsLimit?: number;
+  dailyMessageLimitMin?: number | null;
   dailyMessageLimit?: number | null;
   timeoutMs?: number;
   retryCount?: number;
@@ -1230,6 +1232,7 @@ export interface CustomerSmppAccountRecord {
   maxSessions: number;
   activeSessions: number;
   tpsLimit: number;
+  dailyMessageLimitMin?: number | null;
   dailyMessageLimit?: number | null;
   accountStatus: "PENDING" | "ACTIVE" | "INACTIVE" | "SUSPENDED";
   ipWhitelistEnabled: boolean;

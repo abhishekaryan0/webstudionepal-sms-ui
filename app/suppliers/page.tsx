@@ -34,73 +34,103 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { suppliersApi, type SupplierRecord, type SupplierStats, ApiClientError } from "@/lib/api-client";
 
-const DAILY_LIMIT_PRESETS = [0, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
+const DAILY_RANGE_PRESETS: Array<{ label: string; min: number; max: number }> = [
+  { label: "Unlimited", min: 0, max: 0 },
+  { label: "50 – 100", min: 50, max: 100 },
+  { label: "100 – 130", min: 100, max: 130 },
+  { label: "100 – 250", min: 100, max: 250 },
+  { label: "250 – 500", min: 250, max: 500 },
+  { label: "500 – 1,000", min: 500, max: 1000 },
+];
 
 function DailyLimitRangeSelect({
-  value,
+  minValue,
+  maxValue,
   onChange,
 }: {
-  value: number;
-  onChange: (next: number) => void;
+  minValue: number;
+  maxValue: number;
+  onChange: (min: number, max: number) => void;
 }) {
-  const sliderMax = 10000;
-  const sliderValue = Math.min(Math.max(0, value || 0), sliderMax);
+  const isUnlimited = !maxValue || maxValue <= 0;
+  const isRange = !isUnlimited && minValue > 0 && minValue < maxValue;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-semibold text-slate-700 font-sans">Daily SMS Limit</div>
+          <div className="text-xs font-semibold text-slate-700 font-sans">Daily SMS Limit Range</div>
           <div className="text-[11px] text-slate-500 font-sans">
-            Slide to set a daily cap or choose 0 for unlimited
+            Set a Min–Max range (e.g. 100 to 130) or 0 for unlimited
           </div>
         </div>
         <span
           className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold font-mono ${
-            value > 0
+            !isUnlimited
               ? "bg-blue-50 text-blue-700 border border-blue-200"
               : "bg-emerald-50 text-emerald-700 border border-emerald-200"
           }`}
         >
-          {value > 0 ? `${formatNumber(value)} SMS / day` : "Unlimited"}
+          {isUnlimited
+            ? "Unlimited"
+            : isRange
+            ? `${formatNumber(minValue)} – ${formatNumber(maxValue)} / day`
+            : `${formatNumber(maxValue)} / day`}
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
-        <input
-          type="range"
-          min={0}
-          max={sliderMax}
-          step={50}
-          value={sliderValue}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
-        />
-        <Input
-          type="number"
-          min={0}
-          placeholder="0"
-          value={value}
-          onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-          className="w-24 h-8 text-xs font-mono text-right shrink-0 bg-white"
-        />
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1 font-sans">
+            Min SMS / day
+          </label>
+          <Input
+            type="number"
+            min={0}
+            placeholder="e.g. 100"
+            value={minValue}
+            onChange={(e) => {
+              const nextMin = Math.max(0, Number(e.target.value) || 0);
+              const nextMax = nextMin > maxValue ? nextMin : maxValue;
+              onChange(nextMin, nextMax);
+            }}
+            className="w-full h-8 text-xs font-mono bg-white"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1 font-sans">
+            Max SMS / day
+          </label>
+          <Input
+            type="number"
+            min={0}
+            placeholder="e.g. 130"
+            value={maxValue}
+            onChange={(e) => {
+              const nextMax = Math.max(0, Number(e.target.value) || 0);
+              const nextMin = nextMax === 0 ? 0 : Math.min(minValue || nextMax, nextMax);
+              onChange(nextMin, nextMax);
+            }}
+            className="w-full h-8 text-xs font-mono bg-white"
+          />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {DAILY_LIMIT_PRESETS.map((preset) => {
-          const active = value === preset;
+        {DAILY_RANGE_PRESETS.map((preset) => {
+          const active = minValue === preset.min && maxValue === preset.max;
           return (
             <button
-              key={preset}
+              key={preset.label}
               type="button"
-              onClick={() => onChange(preset)}
+              onClick={() => onChange(preset.min, preset.max)}
               className={`px-2 py-0.5 rounded-md text-[11px] font-medium font-mono transition-colors border ${
                 active
                   ? "bg-blue-600 text-white border-blue-600"
                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
               }`}
             >
-              {preset === 0 ? "Unlimited" : formatNumber(preset)}
+              {preset.label}
             </button>
           );
         })}
@@ -144,6 +174,7 @@ export default function SuppliersPage() {
     currency: "USD",
     balance: 10000,
     tpsLimit: 200,
+    dailyMessageLimitMin: 0,
     dailyMessageLimit: 0,
     timeoutMs: 3500,
     retryCount: 3,
@@ -167,6 +198,7 @@ export default function SuppliersPage() {
     currency: "USD",
     balance: 0,
     tpsLimit: 100,
+    dailyMessageLimitMin: 0,
     dailyMessageLimit: 0,
     timeoutMs: 3500,
     retryCount: 3,
@@ -229,6 +261,7 @@ export default function SuppliersPage() {
         currency: formData.currency,
         balance: Number(formData.balance) || 0,
         tpsLimit: Number(formData.tpsLimit) || 100,
+        dailyMessageLimitMin: Number(formData.dailyMessageLimitMin) > 0 ? Number(formData.dailyMessageLimitMin) : null,
         dailyMessageLimit: Number(formData.dailyMessageLimit) > 0 ? Number(formData.dailyMessageLimit) : null,
         timeoutMs: Number(formData.timeoutMs) || 3500,
         retryCount: Number(formData.retryCount) || 3,
@@ -256,6 +289,7 @@ export default function SuppliersPage() {
           currency: "USD",
           balance: 10000,
           tpsLimit: 200,
+          dailyMessageLimitMin: 0,
           dailyMessageLimit: 0,
           timeoutMs: 3500,
           retryCount: 3,
@@ -288,6 +322,7 @@ export default function SuppliersPage() {
       currency: sup.defaultCurrency || "USD",
       balance: sup.balance,
       tpsLimit: sup.tpsLimit,
+      dailyMessageLimitMin: sup.dailyMessageLimitMin || sup.dailyMessageLimit || 0,
       dailyMessageLimit: sup.dailyMessageLimit || 0,
       timeoutMs: sup.timeoutMs,
       retryCount: sup.retryCount,
@@ -315,6 +350,7 @@ export default function SuppliersPage() {
         currency: editFormData.currency,
         balance: Number(editFormData.balance) || undefined,
         tpsLimit: Number(editFormData.tpsLimit) || undefined,
+        dailyMessageLimitMin: Number(editFormData.dailyMessageLimitMin) > 0 ? Number(editFormData.dailyMessageLimitMin) : null,
         dailyMessageLimit: Number(editFormData.dailyMessageLimit) > 0 ? Number(editFormData.dailyMessageLimit) : null,
         timeoutMs: Number(editFormData.timeoutMs) || undefined,
         retryCount: Number(editFormData.retryCount) || undefined,
@@ -553,7 +589,10 @@ export default function SuppliersPage() {
                       <div>{formatNumber(sup.dailyTraffic)}</div>
                       {sup.dailyMessageLimit ? (
                         <div className="text-[10px] text-amber-700 font-semibold">
-                          Cap: {formatNumber(sup.dailyMessageLimit)}/day
+                          Cap:{" "}
+                          {sup.dailyMessageLimitMin && sup.dailyMessageLimitMin < sup.dailyMessageLimit
+                            ? `${formatNumber(sup.dailyMessageLimitMin)}–${formatNumber(sup.dailyMessageLimit)}/day`
+                            : `${formatNumber(sup.dailyMessageLimit)}/day`}
                         </div>
                       ) : null}
                     </TableCell>
@@ -749,8 +788,11 @@ export default function SuppliersPage() {
           </div>
 
           <DailyLimitRangeSelect
-            value={formData.dailyMessageLimit}
-            onChange={(next) => setFormData({ ...formData, dailyMessageLimit: next })}
+            minValue={formData.dailyMessageLimitMin}
+            maxValue={formData.dailyMessageLimit}
+            onChange={(min, max) =>
+              setFormData({ ...formData, dailyMessageLimitMin: min, dailyMessageLimit: max })
+            }
           />
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
@@ -924,8 +966,11 @@ export default function SuppliersPage() {
           </div>
 
           <DailyLimitRangeSelect
-            value={editFormData.dailyMessageLimit}
-            onChange={(next) => setEditFormData({ ...editFormData, dailyMessageLimit: next })}
+            minValue={editFormData.dailyMessageLimitMin}
+            maxValue={editFormData.dailyMessageLimit}
+            onChange={(min, max) =>
+              setEditFormData({ ...editFormData, dailyMessageLimitMin: min, dailyMessageLimit: max })
+            }
           />
 
           <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
