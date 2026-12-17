@@ -162,6 +162,15 @@ export function Sidebar({ collapsed, setCollapsed }: { collapsed: boolean; setCo
       ],
     },
     {
+      title: "DLR & Retry Management",
+      items: [
+        { name: "Customer Retry Mgmt", href: "/customer-retry", icon: ShieldAlert },
+        { name: "Country DLR Targets", href: "/country-dlr", icon: Globe },
+        { name: "DLR & Supplier Analytics", href: "/dlr-analytics", icon: Activity },
+        { name: "Retry Monitoring", href: "/retry-monitoring", icon: History },
+      ],
+    },
+    {
       title: "Commercial Management",
       items: [
         { name: "Customer Pricing", href: "/client-pricing", icon: FileSpreadsheet },

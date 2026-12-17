@@ -6,12 +6,13 @@ import { Settings, CheckCircle2, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CurrencySelect } from "@/components/reference/standardized-selects";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
 export default function SettingsPage() {
-  const [platformName, setPlatformName] = useState("WebstudioSMS");
+  const [platformName, setPlatformName] = useState("Revox Telecom");
   const [tagline, setTagline] = useState("Wholesale SMS Connectivity & Switching");
   const [dlrValidityHours, setDlrValidityHours] = useState(48);
   const [defaultCurrency, setDefaultCurrency] = useState("USD");
@@ -19,7 +20,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("webstudiosms_platform_settings");
+      const saved = localStorage.getItem("revox_platform_settings");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.platformName) setPlatformName(parsed.platformName);
@@ -37,7 +38,7 @@ export default function SettingsPage() {
     e.preventDefault();
     try {
       localStorage.setItem(
-        "webstudiosms_platform_settings",
+        "revox_platform_settings",
         JSON.stringify({
           platformName,
           tagline,
@@ -97,16 +98,11 @@ export default function SettingsPage() {
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1 font-sans">Base Settlement Currency</label>
-              <Select value={defaultCurrency} onValueChange={(v) => setDefaultCurrency(v)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="USD">USD ($)</SelectItem>
-                  <SelectItem value="NPR">NPR (Rs.)</SelectItem>
-                  <SelectItem value="EUR">EUR (€)</SelectItem>
-                </SelectContent>
-              </Select>
+              <CurrencySelect
+                value={defaultCurrency}
+                onValueChange={(v) => setDefaultCurrency(v)}
+                className="h-9 text-xs font-mono"
+              />
             </div>
           </div>
 

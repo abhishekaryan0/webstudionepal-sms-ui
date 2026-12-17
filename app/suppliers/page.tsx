@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { CountrySelect } from "@/components/reference/standardized-selects";
 import { StatCard } from "@/components/ui/stat-card";
 import { Modal } from "@/components/ui/modal";
 import { formatCurrency, formatNumber } from "@/lib/utils";
@@ -58,12 +59,12 @@ export default function SuppliersPage() {
     protocol: "HTTP" as "HTTP" | "SMPP",
     endpoint: "https://api.nepalsms.net/v2/sms/bulk",
     apiBaseUrl: "https://api.nepalsms.net/v2",
-    dlrCallbackUrl: "https://sms.webstudiosms.com/v1/supplier/dlr",
+    dlrCallbackUrl: "https://api.revoxtelecom.com/v1/supplier/dlr",
     authType: "API_KEY" as "API_KEY" | "BEARER" | "BASIC" | "SMPP_CREDENTIALS" | "QUERY_PARAM" | "CUSTOM",
-    username: "webstudiosms_gw",
+    username: "revoxtelecom_gw",
     password: "",
     apiKey: "",
-    defaultSenderId: "WEBSTUDIOSMS",
+    defaultSenderId: "REVOX",
     costPerSms: 0.0092,
     currency: "USD",
     balance: 10000,
@@ -85,7 +86,7 @@ export default function SuppliersPage() {
     username: "",
     password: "",
     apiKey: "",
-    defaultSenderId: "WEBSTUDIOSMS",
+    defaultSenderId: "REVOX",
     costPerSms: 0.01,
     currency: "USD",
     balance: 0,
@@ -146,7 +147,7 @@ export default function SuppliersPage() {
         username: formData.username.trim() || undefined,
         password: formData.password.trim() || undefined,
         apiKey: formData.apiKey.trim() || undefined,
-        defaultSenderId: formData.defaultSenderId.trim() || "WEBSTUDIOSMS",
+        defaultSenderId: formData.defaultSenderId.trim() || "REVOX",
         costPerSms: Number(formData.costPerSms) || 0.01,
         currency: formData.currency,
         balance: Number(formData.balance) || 0,
@@ -167,12 +168,12 @@ export default function SuppliersPage() {
           protocol: "HTTP",
           endpoint: "https://api.nepalsms.net/v2/sms/bulk",
           apiBaseUrl: "https://api.nepalsms.net/v2",
-          dlrCallbackUrl: "https://sms.webstudiosms.com/v1/supplier/dlr",
+          dlrCallbackUrl: "https://api.revoxtelecom.com/v1/supplier/dlr",
           authType: "API_KEY",
-          username: "webstudiosms_gw",
+          username: "revoxtelecom_gw",
           password: "",
           apiKey: "",
-          defaultSenderId: "WEBSTUDIOSMS",
+          defaultSenderId: "REVOX",
           costPerSms: 0.0092,
           currency: "USD",
           balance: 10000,
@@ -203,7 +204,7 @@ export default function SuppliersPage() {
       username: sup.username || "",
       password: "",
       apiKey: "",
-      defaultSenderId: sup.defaultSenderId || "WEBSTUDIOSMS",
+      defaultSenderId: sup.defaultSenderId || "REVOX",
       costPerSms: 0.0092,
       currency: sup.defaultCurrency || "USD",
       balance: sup.balance,
@@ -540,12 +541,10 @@ export default function SuppliersPage() {
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Country / Region</label>
-              <Input
-                type="text"
-                placeholder="e.g. Nepal or International"
+              <CountrySelect
+                includeInternational
                 value={formData.country}
-                onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                className="w-full"
+                onChange={(val) => setFormData({ ...formData, country: val })}
               />
             </div>
           </div>
@@ -613,7 +612,7 @@ export default function SuppliersPage() {
               <label className="block text-slate-600 font-semibold mb-1">Auth Username / Account</label>
               <Input
                 type="text"
-                placeholder="e.g. chenkc or webstudiosms_gw"
+                placeholder="e.g. chenkc or revoxtelecom_gw"
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 className="w-full"
