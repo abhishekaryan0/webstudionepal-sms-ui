@@ -47,10 +47,33 @@ export interface ListUsersResponse {
   };
 }
 
+export interface ApiPaginationMeta {
+  page: number;
+  limit: number;
+  totalRecords: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
+  pagination?: ApiPaginationMeta;
+  filters?: Record<string, unknown>;
+}
+
+export function buildQueryString(params?: Record<string, unknown>): string {
+  if (!params) return "";
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== "" && v !== "ALL" && v !== "all") {
+      sp.set(k, String(v));
+    }
+  }
+  const str = sp.toString();
+  return str ? `?${str}` : "";
 }
 
 export interface ApiErrorResponse {
@@ -291,9 +314,14 @@ export const usersApi = {
    * GET /api/v1/users/sessions/all
    * Fetches all live administrator sessions from database
    */
-  async listSessions(): Promise<ApiResponse<AdminSessionRecord[]>> {
-    return apiClient<AdminSessionRecord[]>("/users/sessions/all", {
+  async listSessions(
+    query: Record<string, unknown> = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<AdminSessionRecord[]>> {
+    const qs = buildQueryString(query);
+    return apiClient<AdminSessionRecord[]>(`/users/sessions/all${qs}`, {
       method: "GET",
+      signal,
     });
   },
 
@@ -547,9 +575,14 @@ export const suppliersApi = {
   /**
    * GET /api/v1/suppliers/all-rates
    */
-  async listAllRates(): Promise<ApiResponse<SupplierRateRecord[]>> {
-    return apiClient<SupplierRateRecord[]>("/suppliers/all-rates", {
+  async listAllRates(
+    query: Record<string, unknown> = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<SupplierRateRecord[]>> {
+    const qs = buildQueryString(query);
+    return apiClient<SupplierRateRecord[]>(`/suppliers/all-rates${qs}`, {
       method: "GET",
+      signal,
     });
   },
 };
@@ -849,9 +882,14 @@ export const customersApi = {
    * GET /api/v1/customers/all-credentials
    * Fetches all customer HTTP API credentials across the platform
    */
-  async listAllCredentials(): Promise<ApiResponse<ListAllCredentialsResponse>> {
-    return apiClient<ListAllCredentialsResponse>("/customers/all-credentials", {
+  async listAllCredentials(
+    query: Record<string, unknown> = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<ListAllCredentialsResponse>> {
+    const qs = buildQueryString(query);
+    return apiClient<ListAllCredentialsResponse>(`/customers/all-credentials${qs}`, {
       method: "GET",
+      signal,
     });
   },
 
@@ -859,9 +897,14 @@ export const customersApi = {
    * GET /api/v1/customers/gateway-sessions
    * Lists live downstream gateway ingress sessions & active client binds
    */
-  async listGatewaySessions(): Promise<ApiResponse<GatewaySessionRecord[]>> {
-    return apiClient<GatewaySessionRecord[]>("/customers/gateway-sessions", {
+  async listGatewaySessions(
+    query: Record<string, unknown> = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<GatewaySessionRecord[]>> {
+    const qs = buildQueryString(query);
+    return apiClient<GatewaySessionRecord[]>(`/customers/gateway-sessions${qs}`, {
       method: "GET",
+      signal,
     });
   },
 
@@ -869,9 +912,14 @@ export const customersApi = {
    * GET /api/v1/customers/all-rates
    * Lists all configured customer selling rates
    */
-  async listAllRates(): Promise<ApiResponse<CustomerRateRecord[]>> {
-    return apiClient<CustomerRateRecord[]>("/customers/all-rates", {
+  async listAllRates(
+    query: Record<string, unknown> = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<CustomerRateRecord[]>> {
+    const qs = buildQueryString(query);
+    return apiClient<CustomerRateRecord[]>(`/customers/all-rates${qs}`, {
       method: "GET",
+      signal,
     });
   },
 
@@ -879,24 +927,28 @@ export const customersApi = {
    * GET /api/v1/customers/all-wallets
    * Lists all customer wallets with live balances and credit limits
    */
-  async listAllWallets(): Promise<ApiResponse<ListAllWalletsResponse>> {
-    return apiClient<ListAllWalletsResponse>("/customers/all-wallets", {
+  async listAllWallets(
+    query: Record<string, unknown> = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<ListAllWalletsResponse>> {
+    const qs = buildQueryString(query);
+    return apiClient<ListAllWalletsResponse>(`/customers/all-wallets${qs}`, {
       method: "GET",
+      signal,
     });
   },
 
   /**
    * GET /api/v1/customers/all-transactions
    */
-  async listAllTransactions(query: { page?: number; limit?: number; type?: string; search?: string } = {}): Promise<ApiResponse<ListAllTransactionsResponse>> {
-    const params = new URLSearchParams();
-    if (query.page) params.set("page", String(query.page));
-    if (query.limit) params.set("limit", String(query.limit));
-    if (query.type) params.set("type", query.type);
-    if (query.search) params.set("search", query.search);
-    const qs = params.toString() ? `?${params.toString()}` : "";
+  async listAllTransactions(
+    query: { page?: number; limit?: number; type?: string; search?: string; sortBy?: string; sortOrder?: string; startDate?: string; endDate?: string } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<ListAllTransactionsResponse>> {
+    const qs = buildQueryString(query as Record<string, unknown>);
     return apiClient<ListAllTransactionsResponse>(`/customers/all-transactions${qs}`, {
       method: "GET",
+      signal,
     });
   },
 
@@ -921,28 +973,31 @@ export const customersApi = {
       search?: string;
       customerId?: string;
       supplierId?: string;
-    } = {}
+      sortBy?: string;
+      sortOrder?: string;
+      startDate?: string;
+      endDate?: string;
+    } = {},
+    signal?: AbortSignal,
   ): Promise<ApiResponse<ListGatewayMessagesResponse>> {
-    const params = new URLSearchParams();
-    if (query.page) params.set("page", String(query.page));
-    if (query.limit) params.set("limit", String(query.limit));
-    if (query.status) params.set("status", query.status);
-    if (query.category) params.set("category", query.category);
-    if (query.search) params.set("search", query.search);
-    if (query.customerId) params.set("customerId", query.customerId);
-    if (query.supplierId) params.set("supplierId", query.supplierId);
-    const qs = params.toString() ? `?${params.toString()}` : "";
+    const qs = buildQueryString(query as Record<string, unknown>);
     return apiClient<ListGatewayMessagesResponse>(`/customers/all-messages${qs}`, {
       method: "GET",
+      signal,
     });
   },
 
   /**
    * GET /api/v1/customers/dlr-callbacks
    */
-  async listDlrCallbacks(): Promise<ApiResponse<ListDlrCallbacksResponse>> {
-    return apiClient<ListDlrCallbacksResponse>("/customers/dlr-callbacks", {
+  async listDlrCallbacks(
+    query: Record<string, unknown> = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<ListDlrCallbacksResponse>> {
+    const qs = buildQueryString(query);
+    return apiClient<ListDlrCallbacksResponse>(`/customers/dlr-callbacks${qs}`, {
       method: "GET",
+      signal,
     });
   },
 };
@@ -2534,32 +2589,70 @@ export interface FraudAlertRecord {
 }
 
 export const monitoringApi = {
-  async getApiLogs(limit = 100, search?: string): Promise<ApiResponse<ApiLogRecord[]>> {
-    const params = new URLSearchParams({ limit: String(limit) });
-    if (search) params.append("search", search);
-    return apiClient<ApiLogRecord[]>(`/monitoring/api-logs?${params.toString()}`, { method: "GET" });
+  async getApiLogs(
+    limitOrQuery: number | Record<string, unknown> = 25,
+    search?: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<ApiLogRecord[]>> {
+    const q =
+      typeof limitOrQuery === "object"
+        ? limitOrQuery
+        : { limit: limitOrQuery, ...(search ? { search } : {}) };
+    return apiClient<ApiLogRecord[]>(`/monitoring/api-logs${buildQueryString(q)}`, { method: "GET", signal });
   },
-  async getSmppLogs(limit = 100, search?: string): Promise<ApiResponse<SmppPduLogRecord[]>> {
-    const params = new URLSearchParams({ limit: String(limit) });
-    if (search) params.append("search", search);
-    return apiClient<SmppPduLogRecord[]>(`/monitoring/smpp-logs?${params.toString()}`, { method: "GET" });
+  async getSmppLogs(
+    limitOrQuery: number | Record<string, unknown> = 25,
+    search?: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<SmppPduLogRecord[]>> {
+    const q =
+      typeof limitOrQuery === "object"
+        ? limitOrQuery
+        : { limit: limitOrQuery, ...(search ? { search } : {}) };
+    return apiClient<SmppPduLogRecord[]>(`/monitoring/smpp-logs${buildQueryString(q)}`, { method: "GET", signal });
   },
-  async getSupplierRequestLogs(limit = 100, search?: string): Promise<ApiResponse<SupplierRequestLogRecord[]>> {
-    const params = new URLSearchParams({ limit: String(limit) });
-    if (search) params.append("search", search);
-    return apiClient<SupplierRequestLogRecord[]>(`/monitoring/supplier-request-logs?${params.toString()}`, { method: "GET" });
+  async getSupplierRequestLogs(
+    limitOrQuery: number | Record<string, unknown> = 25,
+    search?: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<SupplierRequestLogRecord[]>> {
+    const q =
+      typeof limitOrQuery === "object"
+        ? limitOrQuery
+        : { limit: limitOrQuery, ...(search ? { search } : {}) };
+    return apiClient<SupplierRequestLogRecord[]>(`/monitoring/supplier-request-logs${buildQueryString(q)}`, {
+      method: "GET",
+      signal,
+    });
   },
-  async getSystemEvents(limit = 100, category?: string, severity?: string, search?: string): Promise<ApiResponse<SystemEventRecord[]>> {
-    const params = new URLSearchParams({ limit: String(limit) });
-    if (category) params.append("category", category);
-    if (severity) params.append("severity", severity);
-    if (search) params.append("search", search);
-    return apiClient<SystemEventRecord[]>(`/monitoring/system-events?${params.toString()}`, { method: "GET" });
+  async getSystemEvents(
+    limitOrQuery: number | Record<string, unknown> = 25,
+    category?: string,
+    severity?: string,
+    search?: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<SystemEventRecord[]>> {
+    const q =
+      typeof limitOrQuery === "object"
+        ? limitOrQuery
+        : {
+            limit: limitOrQuery,
+            ...(category ? { category } : {}),
+            ...(severity ? { severity } : {}),
+            ...(search ? { search } : {}),
+          };
+    return apiClient<SystemEventRecord[]>(`/monitoring/system-events${buildQueryString(q)}`, { method: "GET", signal });
   },
-  async getAuditLogs(limit = 100, search?: string): Promise<ApiResponse<AuditLogRecord[]>> {
-    const params = new URLSearchParams({ limit: String(limit) });
-    if (search) params.append("search", search);
-    return apiClient<AuditLogRecord[]>(`/monitoring/audit-logs?${params.toString()}`, { method: "GET" });
+  async getAuditLogs(
+    limitOrQuery: number | Record<string, unknown> = 25,
+    search?: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<AuditLogRecord[]>> {
+    const q =
+      typeof limitOrQuery === "object"
+        ? limitOrQuery
+        : { limit: limitOrQuery, ...(search ? { search } : {}) };
+    return apiClient<AuditLogRecord[]>(`/monitoring/audit-logs${buildQueryString(q)}`, { method: "GET", signal });
   },
   async getFraudAlerts(): Promise<ApiResponse<FraudAlertRecord[]>> {
     return apiClient<FraudAlertRecord[]>("/monitoring/fraud-alerts", { method: "GET" });
@@ -2824,12 +2917,16 @@ export interface TrafficDetailRecord extends TrafficMessageRecord {
 }
 
 export const routingApi = {
-  async list(status?: string, search?: string): Promise<ApiResponse<RoutingRuleRecord[]>> {
-    const params = new URLSearchParams();
-    if (status) params.append("status", status);
-    if (search) params.append("search", search);
-    const qs = params.toString() ? `?${params.toString()}` : "";
-    return apiClient<RoutingRuleRecord[]>(`/routing/rules${qs}`, { method: "GET" });
+  async list(
+    statusOrQuery?: string | Record<string, unknown>,
+    search?: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<RoutingRuleRecord[]>> {
+    const q =
+      typeof statusOrQuery === "object"
+        ? statusOrQuery
+        : { ...(statusOrQuery ? { status: statusOrQuery } : {}), ...(search ? { search } : {}) };
+    return apiClient<RoutingRuleRecord[]>(`/routing/rules${buildQueryString(q)}`, { method: "GET", signal });
   },
 
   async getById(id: string): Promise<ApiResponse<RoutingRuleRecord>> {
@@ -3007,8 +3104,12 @@ export const failoverApi = {
     });
   },
 
-  async getEvents(limit = 50): Promise<ApiResponse<FailoverEventRecord[]>> {
-    return apiClient<FailoverEventRecord[]>(`/failover/events?limit=${limit}`, { method: "GET" });
+  async getEvents(
+    limitOrQuery: number | Record<string, unknown> = 25,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<FailoverEventRecord[]>> {
+    const q = typeof limitOrQuery === "object" ? limitOrQuery : { limit: limitOrQuery };
+    return apiClient<FailoverEventRecord[]>(`/failover/events${buildQueryString(q)}`, { method: "GET", signal });
   },
 };
 

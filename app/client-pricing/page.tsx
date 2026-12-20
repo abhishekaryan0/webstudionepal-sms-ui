@@ -30,13 +30,22 @@ import { Card } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Modal } from "@/components/ui/modal";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useTableQueryState, PaginationMeta } from "@/hooks/use-table-query-state";
+import { DataTableToolbar, DataTablePagination, SortableHeader, DataTableLoading, DataTableEmptyState } from "@/components/data-table";
 
 export default function ClientPricingPage() {
   const [rates, setRates] = useState<CustomerRateRecord[]>([]);
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: 25,
+    totalRecords: 0,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -47,32 +56,55 @@ export default function ClientPricingPage() {
   const [formRate, setFormRate] = useState<number>(0.015);
   const [formCurrency, setFormCurrency] = useState("USD");
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [ratesRes, custsRes] = await Promise.all([
-        customersApi.listAllRates(),
-        customersApi.list({ limit: 100 }),
-      ]);
+  const {
+    search,
+    sortBy,
+    sortOrder,
+    queryParams,
+    hasActiveFilters,
+    setPage,
+    setLimit,
+    setSearch,
+    toggleSort,
+    clearAll,
+    nextAbortSignal,
+  } = useTableQueryState({
+    defaultLimit: 25,
+    defaultSortBy: "updatedAt",
+    defaultSortOrder: "desc",
+  });
 
-      if (ratesRes.data) {
-        setRates(ratesRes.data || []);
-      }
+  useEffect(() => {
+    customersApi.list({ limit: 100 }).then((custsRes) => {
       if (custsRes.data) {
         setCustomers(custsRes.data.items || []);
         if (custsRes.data.items?.length > 0 && !selectedCustomerId) {
           setSelectedCustomerId(custsRes.data.items[0].id);
         }
       }
-    } catch (err) {
-      const msg = err instanceof ApiClientError ? err.message : "Failed to load customer pricing";
-      console.error(err);
-      toast.error(msg);
+    }).catch(() => {});
+  }, [selectedCustomerId]);
+
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const signal = nextAbortSignal();
+      const ratesRes = await customersApi.listAllRates(queryParams, signal);
+      if (ratesRes.data) {
+        setRates(ratesRes.data || []);
+        if (ratesRes.pagination) setPagination(ratesRes.pagination);
+      }
+    } catch (err: any) {
+      if (err?.name !== "AbortError") {
+        const msg = err instanceof ApiClientError ? err.message : "Failed to load customer pricing";
+        console.error(err);
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
       setIsRefreshing(false);
     }
-  }, [selectedCustomerId]);
+  }, [queryParams, nextAbortSignal]);
 
   useEffect(() => {
     fetchData();
@@ -113,17 +145,6 @@ export default function ClientPricingPage() {
       setIsSubmitting(false);
     }
   };
-
-  const filteredRates = rates.filter((r) => {
-    if (!searchTerm.trim()) return true;
-    const term = searchTerm.toLowerCase();
-    return (
-      r.customerName.toLowerCase().includes(term) ||
-      r.customerCode.toLowerCase().includes(term) ||
-      r.country.toLowerCase().includes(term) ||
-      r.prefix.includes(term)
-    );
-  });
 
   return (
     <div className="space-y-5">
@@ -197,55 +218,54 @@ export default function ClientPricingPage() {
 
       {/* Rates Table */}
       <Card className="overflow-hidden">
-        <div className="p-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
-          <div className="relative w-80 font-mono">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-            <Input
-              type="text"
-              placeholder="Filter by customer, country, or prefix..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 font-mono text-xs bg-white"
-            />
-          </div>
-          <span className="text-xs font-mono text-slate-400">
-            {filteredRates.length} Rate Cards
-          </span>
-        </div>
+        <DataTableToolbar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Filter by customer, country, or prefix..."
+          hasActiveFilters={hasActiveFilters}
+          onClearFilters={clearAll}
+        />
 
         {loading ? (
-          <div className="p-12 text-center text-slate-500 font-sans">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
-            Loading customer rate decks, please wait...
-          </div>
-        ) : filteredRates.length === 0 ? (
-          <div className="p-12 text-center text-slate-500 font-sans space-y-3">
-            <FileSpreadsheet className="w-8 h-8 mx-auto text-slate-400 stroke-[1.5]" />
-            <div className="text-sm font-semibold text-slate-700">No custom customer rates found</div>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Customers without custom rates use default platform wholesale tariff (e.g. $0.015 for Bangladesh 880).
-            </p>
-            <Button onClick={() => setIsModalOpen(true)} variant="dark" size="sm">
-              <Plus className="w-3.5 h-3.5 mr-1" />
-              Assign Rate to Customer
-            </Button>
-          </div>
+          <DataTableLoading rows={6} />
+        ) : rates.length === 0 ? (
+          <DataTableEmptyState
+            title="No custom customer rates found"
+            description="Customers without custom rates use default platform wholesale tariff (e.g. $0.015 for Bangladesh 880)."
+            action={
+              <Button onClick={() => setIsModalOpen(true)} variant="dark" size="sm">
+                <Plus className="w-3.5 h-3.5 mr-1" />
+                Assign Rate to Customer
+              </Button>
+            }
+          />
         ) : (
+          <>
           <div className="overflow-x-auto">
             <Table className="w-full text-xs text-left font-mono text-[11px]">
               <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
                 <TableRow>
                   <TableHead className="py-2.5 px-3 font-sans">Customer Gateway</TableHead>
-                  <TableHead className="py-2.5 px-3">Country Destination</TableHead>
-                  <TableHead className="py-2.5 px-3">Dial Prefix</TableHead>
-                  <TableHead className="py-2.5 px-3">Selling Rate / SMS</TableHead>
-                  <TableHead className="py-2.5 px-3">Billing Currency</TableHead>
-                  <TableHead className="py-2.5 px-3">Effective Date</TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Country Destination" column="country" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Dial Prefix" column="prefix" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Selling Rate / SMS" column="rate" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Billing Currency" column="currency" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Effective Date" column="updatedAt" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
                   <TableHead className="py-2.5 px-3 text-right font-sans">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-slate-100">
-                {filteredRates.map((prc) => (
+                {rates.map((prc) => (
                   <TableRow key={prc.id} className="hover:bg-slate-50/80 transition-colors">
                     {/* Customer */}
                     <TableCell className="py-3 px-3 font-sans">
@@ -301,6 +321,12 @@ export default function ClientPricingPage() {
               </TableBody>
             </Table>
           </div>
+          <DataTablePagination
+            pagination={pagination}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+          />
+          </>
         )}
       </Card>
 

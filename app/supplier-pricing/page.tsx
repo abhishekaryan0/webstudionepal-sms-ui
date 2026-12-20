@@ -23,32 +23,62 @@ import { StatCard } from "@/components/ui/stat-card";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { useTableQueryState, PaginationMeta } from "@/hooks/use-table-query-state";
+import { DataTableToolbar, DataTablePagination, SortableHeader, DataTableLoading, DataTableEmptyState } from "@/components/data-table";
 
 export default function SupplierPricingPage() {
   const [rates, setRates] = useState<SupplierRateRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: 25,
+    totalRecords: 0,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+
+  const {
+    search,
+    sortBy,
+    sortOrder,
+    queryParams,
+    hasActiveFilters,
+    setPage,
+    setLimit,
+    setSearch,
+    toggleSort,
+    clearAll,
+    nextAbortSignal,
+  } = useTableQueryState({
+    defaultLimit: 25,
+    defaultSortBy: "updatedAt",
+    defaultSortOrder: "desc",
+  });
 
   const fetchRates = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await suppliersApi.listAllRates();
+      const signal = nextAbortSignal();
+      const res = await suppliersApi.listAllRates(queryParams, signal);
       if (res.data) {
         setRates(res.data || []);
+        if (res.pagination) setPagination(res.pagination);
       }
-    } catch (err) {
-      const msg = err instanceof ApiClientError ? err.message : "Failed to load supplier purchase pricing";
-      console.error(err);
-      toast.error(msg);
+    } catch (err: any) {
+      if (err?.name !== "AbortError") {
+        const msg = err instanceof ApiClientError ? err.message : "Failed to load supplier purchase pricing";
+        console.error(err);
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
       setIsRefreshing(false);
     }
-  }, []);
+  }, [queryParams, nextAbortSignal]);
 
   useEffect(() => {
     fetchRates();
@@ -59,17 +89,7 @@ export default function SupplierPricingPage() {
     fetchRates();
   };
 
-  const filtered = rates.filter((p) => {
-    if (!searchTerm.trim()) return true;
-    const term = searchTerm.toLowerCase();
-    return (
-      p.supplierName.toLowerCase().includes(term) ||
-      p.supplierCode.toLowerCase().includes(term) ||
-      p.country.toLowerCase().includes(term) ||
-      p.operator.toLowerCase().includes(term) ||
-      p.prefix.includes(term)
-    );
-  });
+  const filtered = rates;
 
   return (
     <div className="space-y-5">
@@ -139,53 +159,52 @@ export default function SupplierPricingPage() {
 
       {/* Table Card */}
       <Card className="overflow-hidden">
-        <div className="p-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
-          <div className="relative w-80 font-mono">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-            <Input
-              type="text"
-              placeholder="Search by supplier, country, operator, or prefix..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 font-mono text-xs bg-white"
-            />
-          </div>
-          <span className="text-xs font-mono text-slate-400">
-            {filtered.length} Cost Decks
-          </span>
-        </div>
+        <DataTableToolbar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by supplier, country, operator, or prefix..."
+          hasActiveFilters={hasActiveFilters}
+          onClearFilters={clearAll}
+        />
 
         {loading ? (
-          <div className="p-12 text-center text-slate-500 font-sans">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
-            Loading supplier cost decks, please wait...
-          </div>
+          <DataTableLoading rows={6} />
         ) : filtered.length === 0 ? (
-          <div className="p-12 text-center text-slate-500 font-sans space-y-3">
-            <Server className="w-8 h-8 mx-auto text-slate-400 stroke-[1.5]" />
-            <div className="text-sm font-semibold text-slate-700">No supplier cost decks found</div>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Configure upstream carrier routes and rates in Supplier Management.
-            </p>
-            <Button asChild variant="dark" size="sm">
-              <Link href="/suppliers">
-                Open Supplier Management
-              </Link>
-            </Button>
-          </div>
+          <DataTableEmptyState
+            title="No supplier cost decks found"
+            description="Configure upstream carrier routes and rates in Supplier Management."
+            action={
+              <Button asChild variant="dark" size="sm">
+                <Link href="/suppliers">
+                  Open Supplier Management
+                </Link>
+              </Button>
+            }
+          />
         ) : (
+          <>
           <div className="overflow-x-auto">
             <Table className="w-full text-xs text-left font-mono text-[11px]">
               <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
                 <TableRow>
                   <TableHead className="py-2.5 px-3 font-sans">Supplier Carrier</TableHead>
-                  <TableHead className="py-2.5 px-3">Destination Country</TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Destination Country" column="country" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
                   <TableHead className="py-2.5 px-3">Route / Operator</TableHead>
-                  <TableHead className="py-2.5 px-3">Dial Prefix</TableHead>
-                  <TableHead className="py-2.5 px-3">Purchase Cost / SMS</TableHead>
-                  <TableHead className="py-2.5 px-3">Currency</TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Dial Prefix" column="prefix" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Purchase Cost / SMS" column="rate" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Currency" column="currency" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
                   <TableHead className="py-2.5 px-3">Traffic Category</TableHead>
-                  <TableHead className="py-2.5 px-3">Updated Date</TableHead>
+                  <TableHead className="py-2.5 px-3">
+                    <SortableHeader label="Updated Date" column="updatedAt" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                  </TableHead>
                   <TableHead className="py-2.5 px-3 text-right font-sans">Action</TableHead>
                 </TableRow>
               </TableHeader>
@@ -258,6 +277,12 @@ export default function SupplierPricingPage() {
               </TableBody>
             </Table>
           </div>
+          <DataTablePagination
+            pagination={pagination}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+          />
+          </>
         )}
       </Card>
     </div>

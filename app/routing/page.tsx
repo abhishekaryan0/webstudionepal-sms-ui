@@ -42,6 +42,8 @@ import {
   isoToFlag,
   validateOperatorRules,
 } from "@/components/switching/operator-mcc-mnc-rules";
+import { useTableQueryState, PaginationMeta } from "@/hooks/use-table-query-state";
+import { DataTableToolbar, DataTablePagination, SortableHeader, DataTableLoading, DataTableEmptyState } from "@/components/data-table";
 
 const DEFAULT_FORM_DATA = {
   ruleCode: "",
@@ -66,8 +68,35 @@ export default function RoutingPage() {
   const [routeGroups, setRouteGroups] = useState<RouteGroupRecord[]>([]);
   const [customers, setCustomers] = useState<Array<{ id: string; companyName?: string; customerCode?: string }>>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: 25,
+    totalRecords: 0,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+
+  const {
+    search,
+    sortBy,
+    sortOrder,
+    filters,
+    queryParams,
+    hasActiveFilters,
+    setPage,
+    setLimit,
+    setSearch,
+    setFilter,
+    toggleSort,
+    clearAll,
+    nextAbortSignal,
+  } = useTableQueryState({
+    defaultLimit: 25,
+    defaultSortBy: "priority",
+    defaultSortOrder: "asc",
+    filterKeys: ["status", "policyType"],
+  });
 
   // Create / Edit Modal
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState(false);
@@ -97,20 +126,13 @@ export default function RoutingPage() {
   const [isSimulating, setIsSimulating] = useState(false);
   const [simResult, setSimResult] = useState<RouteSimulateResponse | null>(null);
 
-  // Load Initial Data
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [rulesRes, suppliersRes, groupsRes, customersRes] = await Promise.allSettled([
-        routingApi.list(),
-        suppliersApi.list(),
-        routeGroupsApi.list(),
-        customersApi.list(),
-      ]);
-
-      if (rulesRes.status === "fulfilled" && rulesRes.value.success) {
-        setRules(rulesRes.value.data || []);
-      }
+  // Load Reference Data once
+  useEffect(() => {
+    Promise.allSettled([
+      suppliersApi.list(),
+      routeGroupsApi.list(),
+      customersApi.list(),
+    ]).then(([suppliersRes, groupsRes, customersRes]) => {
       if (suppliersRes.status === "fulfilled" && suppliersRes.value.success) {
         const sups = (suppliersRes.value.data as any)?.items || (suppliersRes.value.data as any) || [];
         setSuppliers(sups);
@@ -122,12 +144,27 @@ export default function RoutingPage() {
         const custs = (customersRes.value.data as any)?.items || customersRes.value.data || [];
         setCustomers(custs);
       }
+    });
+  }, []);
+
+  // Load Paginated Routing Rules from Backend
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const signal = nextAbortSignal();
+      const rulesRes = await routingApi.list(queryParams, undefined, signal);
+      if (rulesRes.success) {
+        setRules(rulesRes.data || []);
+        if (rulesRes.pagination) setPagination(rulesRes.pagination);
+      }
     } catch (err: any) {
-      toast.error(err?.message || "Failed to load routing data");
+      if (err?.name !== "AbortError") {
+        toast.error(err?.message || "Failed to load routing data");
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [queryParams, nextAbortSignal]);
 
   useEffect(() => {
     loadData();
@@ -244,29 +281,7 @@ export default function RoutingPage() {
     setOperatorRowErrors({});
   };
 
-  // Filtered Rules
-  const filteredRules = useMemo(() => {
-    return rules.filter((r) => {
-      const q = searchTerm.toLowerCase();
-      const matchesSearch =
-        !searchTerm ||
-        r.name.toLowerCase().includes(q) ||
-        r.ruleCode.toLowerCase().includes(q) ||
-        (r.targetSupplier?.name && r.targetSupplier.name.toLowerCase().includes(q)) ||
-        (r.targetRouteGroup?.name && r.targetRouteGroup.name.toLowerCase().includes(q)) ||
-        r.conditions.some(
-          (c) =>
-            c.value.toLowerCase().includes(q) ||
-            (c.mcc && c.mcc.toLowerCase().includes(q)) ||
-            (c.mnc && c.mnc.toLowerCase().includes(q)) ||
-            (c.operatorName && c.operatorName.toLowerCase().includes(q))
-        );
-
-      const normalizedStatus = r.status === "INACTIVE" ? "DISABLED" : r.status;
-      const matchesStatus = statusFilter === "ALL" || normalizedStatus === statusFilter;
-      return matchesSearch && matchesStatus;
-    });
-  }, [rules, searchTerm, statusFilter]);
+  const filteredRules = rules;
 
   // Handle Create or Update Rule
   const handleSavePolicy = async (e: React.FormEvent) => {
@@ -485,34 +500,15 @@ export default function RoutingPage() {
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <Card className="p-3">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono">
-          <div className="relative w-full sm:w-80">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-            <Input
-              type="text"
-              placeholder="Search by route, supplier, prefix, MCC/MNC..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-8 text-xs font-mono h-8"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <span className="text-slate-500 text-[11px] font-sans">Status:</span>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-8 w-36 text-xs font-mono">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All Statuses</SelectItem>
-                <SelectItem value="ACTIVE">Active Only</SelectItem>
-                <SelectItem value="DISABLED">Disabled Only</SelectItem>
-                <SelectItem value="SUSPENDED">Suspended Only</SelectItem>
-              </SelectContent>
-            </Select>
-
+      {/* Rules Table */}
+      <Card className="overflow-hidden">
+        <DataTableToolbar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by route, supplier, prefix, MCC/MNC..."
+          hasActiveFilters={hasActiveFilters}
+          onClearFilters={clearAll}
+          actions={
             <Button
               onClick={loadData}
               variant="ghost"
@@ -522,51 +518,79 @@ export default function RoutingPage() {
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             </Button>
-          </div>
-        </div>
-      </Card>
+          }
+        >
+          <Select value={filters.status || "ALL"} onValueChange={(v) => setFilter("status", v)}>
+            <SelectTrigger className="h-9 w-[140px] text-xs font-mono">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Statuses</SelectItem>
+              <SelectItem value="ACTIVE">Active Only</SelectItem>
+              <SelectItem value="DISABLED">Disabled Only</SelectItem>
+              <SelectItem value="SUSPENDED">Suspended Only</SelectItem>
+            </SelectContent>
+          </Select>
 
-      {/* Rules Table */}
-      <Card className="overflow-hidden">
+          <Select value={filters.policyType || "ALL"} onValueChange={(v) => setFilter("policyType", v)}>
+            <SelectTrigger className="h-9 w-[170px] text-xs font-mono">
+              <SelectValue placeholder="All Policy Types" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Policy Types</SelectItem>
+              <SelectItem value="PREFIX_BASED">Prefix Based</SelectItem>
+              <SelectItem value="COUNTRY_BASED">Country Based</SelectItem>
+              <SelectItem value="OPERATOR_BASED">Operator MCC/MNC</SelectItem>
+              <SelectItem value="CUSTOMER_SPECIFIC">Customer Specific</SelectItem>
+              <SelectItem value="DEFAULT_CATCHALL">Catch-All</SelectItem>
+            </SelectContent>
+          </Select>
+        </DataTableToolbar>
+
         {loading ? (
-          <div className="p-12 text-center font-mono text-xs text-slate-500 space-y-3">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600 mx-auto" />
-            <p>Loading routing policies, please wait...</p>
-          </div>
+          <DataTableLoading rows={6} />
         ) : filteredRules.length === 0 ? (
-          <div className="p-12 text-center font-mono text-xs text-slate-500 space-y-3">
-            <Share2 className="w-8 h-8 text-slate-300 mx-auto" />
-            <p className="font-semibold text-slate-700">No Wholesale Routing Rules Found</p>
-            <p className="text-[11px] text-slate-400">
-              {rules.length === 0
-                ? "Configure your first carrier routing policy to begin switching SMS traffic."
-                : "No routes match your search filters."}
-            </p>
-            {rules.length === 0 && (
-              <Button onClick={openCreateModal} size="sm" className="mt-2">
-                <Plus className="w-3.5 h-3.5" />
-                <span>Create Wholesale Route</span>
-              </Button>
-            )}
-          </div>
+          <DataTableEmptyState
+            title="No Wholesale Routing Rules Found"
+            description={
+              hasActiveFilters
+                ? "No routes match your search or status filters."
+                : "Configure your first carrier routing policy to begin switching SMS traffic."
+            }
+            action={
+              !hasActiveFilters ? (
+                <Button onClick={openCreateModal} size="sm">
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Create Wholesale Route</span>
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <Table className="w-full text-xs text-left font-mono text-[11px]">
-              <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                <TableRow>
-                  <TableHead className="py-2.5 px-3">Route ID & Name</TableHead>
-                  <TableHead className="py-2.5 px-3">Policy Type</TableHead>
-                  <TableHead className="py-2.5 px-3">Match Conditions</TableHead>
-                  <TableHead className="py-2.5 px-3 font-sans">Target Upstream Carrier / Group</TableHead>
-                  <TableHead className="py-2.5 px-3">Priority</TableHead>
-                  <TableHead className="py-2.5 px-3">Base Cost</TableHead>
-                  <TableHead className="py-2.5 px-3">Client Rate</TableHead>
-                  <TableHead className="py-2.5 px-3">Gross Margin</TableHead>
-                  <TableHead className="py-2.5 px-3">TPS</TableHead>
-                  <TableHead className="py-2.5 px-3">Status</TableHead>
-                  <TableHead className="py-2.5 px-3 text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
+          <>
+            <div className="overflow-x-auto">
+              <Table className="w-full text-xs text-left font-mono text-[11px]">
+                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2.5 px-3">
+                      <SortableHeader label="Route ID & Name" column="name" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                    </TableHead>
+                    <TableHead className="py-2.5 px-3">Policy Type</TableHead>
+                    <TableHead className="py-2.5 px-3">Match Conditions</TableHead>
+                    <TableHead className="py-2.5 px-3 font-sans">Target Upstream Carrier / Group</TableHead>
+                    <TableHead className="py-2.5 px-3">
+                      <SortableHeader label="Priority" column="priority" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                    </TableHead>
+                    <TableHead className="py-2.5 px-3">Base Cost</TableHead>
+                    <TableHead className="py-2.5 px-3">Client Rate</TableHead>
+                    <TableHead className="py-2.5 px-3">Gross Margin</TableHead>
+                    <TableHead className="py-2.5 px-3">TPS</TableHead>
+                    <TableHead className="py-2.5 px-3">
+                      <SortableHeader label="Status" column="status" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                    </TableHead>
+                    <TableHead className="py-2.5 px-3 text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
               <TableBody className="divide-y divide-slate-100">
                 {filteredRules.map((rule) => {
                   const { margin, marginPct } = calculateMargin(rule.supplierBaseCost, rule.customerSellingRate);
@@ -714,6 +738,12 @@ export default function RoutingPage() {
               </TableBody>
             </Table>
           </div>
+          <DataTablePagination
+            pagination={pagination}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+          />
+          </>
         )}
       </Card>
 

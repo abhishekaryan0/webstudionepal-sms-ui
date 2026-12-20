@@ -4,17 +4,11 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   History,
-  Search,
   Download,
   RefreshCw,
-  Loader2,
   DollarSign,
   ArrowUpRight,
   ArrowDownRight,
-  CreditCard,
-  FileSpreadsheet,
-  AlertCircle,
-  Filter,
 } from "lucide-react";
 import {
   customersApi,
@@ -24,9 +18,9 @@ import {
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
   TableHeader,
@@ -35,54 +29,85 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import { useTableQueryState, PaginationMeta } from "@/hooks/use-table-query-state";
+import { DataTableToolbar, DataTablePagination, SortableHeader, DataTableLoading, DataTableEmptyState } from "@/components/data-table";
 
 export default function TransactionsPage() {
   const [transactions, setTransactions] = useState<WalletTransactionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [typeFilter, setTypeFilter] = useState<string>("ALL");
   const [stats, setStats] = useState({
     totalDeposits: 0,
     totalRefunds: 0,
     totalCharges: 0,
     totalCount: 0,
   });
-  const [pagination, setPagination] = useState({
+  const [pagination, setPagination] = useState<PaginationMeta>({
     page: 1,
-    limit: 50,
-    total: 0,
+    limit: 25,
+    totalRecords: 0,
     totalPages: 1,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+
+  const {
+    search,
+    sortBy,
+    sortOrder,
+    filters,
+    queryParams,
+    hasActiveFilters,
+    setPage,
+    setLimit,
+    setSearch,
+    setFilter,
+    toggleSort,
+    clearAll,
+    nextAbortSignal,
+  } = useTableQueryState({
+    defaultLimit: 25,
+    defaultSortBy: "createdAt",
+    defaultSortOrder: "desc",
+    filterKeys: ["type"],
   });
 
   const fetchTransactions = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await customersApi.listAllTransactions({
-        page: pagination.page,
-        limit: pagination.limit,
-        type: typeFilter === "ALL" ? undefined : typeFilter,
-        search: searchTerm.trim() || undefined,
-      });
+      const signal = nextAbortSignal();
+      const res = await customersApi.listAllTransactions(queryParams as any, signal);
 
       if (res.data) {
         setTransactions(res.data.items || []);
         if (res.data.stats) {
           setStats(res.data.stats);
         }
-        if (res.data.pagination) {
-          setPagination(res.data.pagination);
+        const p: any = res.data.pagination;
+        if (p) {
+          const totalRecords = p.totalRecords ?? p.total ?? 0;
+          const totalPages = p.totalPages ?? (Math.ceil(totalRecords / (p.limit || 25)) || 1);
+          setPagination({
+            page: p.page || 1,
+            limit: p.limit || 25,
+            totalRecords,
+            totalPages,
+            hasNextPage: p.hasNextPage ?? (p.page || 1) < totalPages,
+            hasPreviousPage: p.hasPreviousPage ?? (p.page || 1) > 1,
+          });
         }
       }
-    } catch (err) {
-      const msg = err instanceof ApiClientError ? err.message : "Failed to load transactions";
-      console.error(err);
-      toast.error(msg);
+    } catch (err: any) {
+      if (err?.name !== "AbortError") {
+        const msg = err instanceof ApiClientError ? err.message : "Failed to load transactions";
+        console.error(err);
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
       setIsRefreshing(false);
     }
-  }, [pagination.page, pagination.limit, typeFilter, searchTerm]);
+  }, [queryParams, nextAbortSignal]);
 
   useEffect(() => {
     fetchTransactions();
@@ -265,71 +290,56 @@ export default function TransactionsPage() {
 
       {/* Main Ledger Card */}
       <Card className="overflow-hidden">
-        {/* Filter Bar */}
-        <div className="p-3 border-b border-slate-200 flex flex-col md:flex-row items-center justify-between gap-3 bg-slate-50/50">
-          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-            <div className="relative w-full sm:w-72 font-mono">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-              <Input
-                type="text"
-                placeholder="Search by TxID, customer, ref..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 font-mono text-xs bg-white"
-              />
-            </div>
-
-            {/* Type Filter Select */}
-            <div className="flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5 text-slate-400" />
-              <select
-                aria-label="Filter by transaction type"
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="text-xs font-mono bg-white border border-slate-200 rounded px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="ALL">All Types</option>
-                <option value="DEPOSIT">Deposits</option>
-                <option value="SMS_DEDUCTION">Traffic Charges</option>
-                <option value="REFUND">Refunds</option>
-                <option value="CREDIT_ADJUSTMENT">Adjustments</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="text-xs font-mono text-slate-400">
-            Showing {transactions.length} of {pagination.total} records
-          </div>
-        </div>
+        <DataTableToolbar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by TxID, customer, ref..."
+          hasActiveFilters={hasActiveFilters}
+          onClearFilters={clearAll}
+        >
+          <Select value={filters.type || "ALL"} onValueChange={(v) => setFilter("type", v)}>
+            <SelectTrigger className="h-9 w-[160px] text-xs">
+              <SelectValue placeholder="All Types" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Types</SelectItem>
+              <SelectItem value="DEPOSIT">Deposits</SelectItem>
+              <SelectItem value="SMS_DEDUCTION">Traffic Charges</SelectItem>
+              <SelectItem value="REFUND">Refunds</SelectItem>
+              <SelectItem value="CREDIT_ADJUSTMENT">Adjustments</SelectItem>
+            </SelectContent>
+          </Select>
+        </DataTableToolbar>
 
         {/* Table Content */}
         {loading ? (
-          <div className="p-12 text-center text-slate-500 font-sans">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
-            Loading audited transactions, please wait...
-          </div>
+          <DataTableLoading rows={8} />
         ) : transactions.length === 0 ? (
-          <div className="p-12 text-center text-slate-500 font-sans space-y-3">
-            <History className="w-8 h-8 mx-auto text-slate-400 stroke-[1.5]" />
-            <div className="text-sm font-semibold text-slate-700">No transactions recorded</div>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Transactions are recorded automatically when customer wallets receive prepayment deposits or dispatch SMS traffic through the gateway.
-            </p>
-          </div>
+          <DataTableEmptyState
+            title="No transactions recorded"
+            description="Transactions are recorded automatically when customer wallets receive prepayment deposits or dispatch SMS traffic through the gateway."
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <Table className="w-full text-xs text-left font-mono text-[11px]">
-              <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
-                <TableRow>
-                  <TableHead className="py-2.5 px-3">Transaction ID</TableHead>
-                  <TableHead className="py-2.5 px-3 font-sans">Customer</TableHead>
-                  <TableHead className="py-2.5 px-3">Type</TableHead>
-                  <TableHead className="py-2.5 px-3">Amount</TableHead>
-                  <TableHead className="py-2.5 px-3">Balance Before &rarr; After</TableHead>
-                  <TableHead className="py-2.5 px-3">Reference & Memo</TableHead>
-                  <TableHead className="py-2.5 px-3">Timestamp</TableHead>
-                </TableRow>
-              </TableHeader>
+          <>
+            <div className="overflow-x-auto">
+              <Table className="w-full text-xs text-left font-mono text-[11px]">
+                <TableHeader className="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+                  <TableRow>
+                    <TableHead className="py-2.5 px-3">Transaction ID</TableHead>
+                    <TableHead className="py-2.5 px-3 font-sans">Customer</TableHead>
+                    <TableHead className="py-2.5 px-3">
+                      <SortableHeader label="Type" column="type" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                    </TableHead>
+                    <TableHead className="py-2.5 px-3">
+                      <SortableHeader label="Amount" column="amount" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                    </TableHead>
+                    <TableHead className="py-2.5 px-3">Balance Before &rarr; After</TableHead>
+                    <TableHead className="py-2.5 px-3">Reference & Memo</TableHead>
+                    <TableHead className="py-2.5 px-3">
+                      <SortableHeader label="Timestamp" column="createdAt" sortBy={sortBy} sortOrder={sortOrder} onSort={toggleSort} />
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
               <TableBody className="divide-y divide-slate-100">
                 {transactions.map((tx) => {
                   const isPositive = tx.type === "DEPOSIT" || tx.type === "REFUND";
@@ -398,6 +408,12 @@ export default function TransactionsPage() {
               </TableBody>
             </Table>
           </div>
+          <DataTablePagination
+            pagination={pagination}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+          />
+          </>
         )}
       </Card>
     </div>
