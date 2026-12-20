@@ -23,6 +23,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CountrySelect } from "@/components/reference/standardized-selects";
 import {
   Dialog,
   DialogContent,
@@ -541,12 +542,10 @@ export default function SupplierSmppPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="smpp-country">Country / Region</Label>
-                <Input
-                  id="smpp-country"
-                  placeholder="e.g. International / Nepal"
+                <CountrySelect
+                  includeInternational
                   value={formData.country}
-                  onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                  className="h-8 text-xs font-sans"
+                  onChange={(val) => setFormData({ ...formData, country: val })}
                 />
               </div>
 

@@ -840,11 +840,10 @@ export default function SuppliersPage() {
             </div>
             <div>
               <label className="block text-slate-600 font-semibold mb-1">Country / Region</label>
-              <Input
-                type="text"
+              <CountrySelect
+                includeInternational
                 value={editFormData.country}
-                onChange={(e) => setEditFormData({ ...editFormData, country: e.target.value })}
-                className="w-full"
+                onChange={(val) => setEditFormData({ ...editFormData, country: val })}
               />
             </div>
           </div>

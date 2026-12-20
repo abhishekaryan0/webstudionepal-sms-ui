@@ -41,6 +41,7 @@ import { Card } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
 import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
+import { CountrySelect } from "@/components/reference/standardized-selects";
 import {
   Table,
   TableHeader,
@@ -1035,13 +1036,10 @@ export default function InvoicesPage() {
                     />
                   </div>
                   <div className="col-span-2">
-                    <input
-                      type="text"
-                      placeholder="Country (BD)"
+                    <CountrySelect
+                      valueKey="iso2"
                       value={item.countryCode}
-                      onChange={(e) => handleUpdateLineItem(idx, "countryCode", e.target.value)}
-                      className="w-full px-2 py-1 border border-slate-200 rounded text-xs font-mono uppercase"
-                      required
+                      onChange={(val) => handleUpdateLineItem(idx, "countryCode", val)}
                     />
                   </div>
                   <div className="col-span-2">
